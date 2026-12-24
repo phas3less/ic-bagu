@@ -1,0 +1,230 @@
+[
+  {
+    "id": "EDA-01",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "Linux 文本三剑客 grep、sed、awk 在 IC 验证日常中最常怎么用？",
+    "code": "grep -rn \"UVM_ERROR\" ./sim_logs/\nsed -i 's/OLD_MAC/NEW_MAC/g' filelist.f\nawk '/UVM_ERROR/ {print $1, $NF}' sim.log",
+    "summary": "grep 擅长快速搜索过滤日志/代码；sed 擅长按行批量替换与删除；awk 擅长按列切分提取表格数据并做统计汇总。",
+    "points": [
+      "<b>grep</b>：查仿真报错和源码定义。常用参数：<code>-r</code> 递归目录、<code>-n</code> 显示行号、<code>-i</code> 忽略大小写、<code>-v</code> 反向排除、<code>-E</code> 扩展正则（如 <code>grep -E \"UVM_ERROR|UVM_FATAL\" sim.log</code>）。",
+      "<b>sed</b>：批量改文件列表或配置文件。常用 <code>sed -i 's/a/b/g' file</code> 原地全局替换，<code>sed -n '10,20p' file</code> 只看第 10~20 行。",
+      "<b>awk</b>：解析回归报告和提取列数据。默认按空格分列（<code>$1</code> 第 1 列、<code>$NF</code> 最后一列），可用 <code>-F\",\"</code> 指定分隔符，支持 <code>BEGIN/END</code> 求和统计通过率。"
+    ],
+    "followup": "想快速查出某次回归目录下 100 个 log 文件里，哪些文件包含 UVM_ERROR（只打印文件名不打印具体内容），grep 怎么写？（答：<code>grep -rl \"UVM_ERROR\" ./logs/</code>，加 <code>-l</code> 只输出匹配到的文件名！）"
+  },
+  {
+    "id": "EDA-02",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "IC 验证服务器日常最常用的文件查找、日志监控、进程和磁盘命令有哪些？",
+    "code": "find . -name \"*.sv\" -mtime -1\ntail -f sim.log\ndu -sh *   # 查看各目录大小",
+    "summary": "find 按名/时间找文件，tail -f 实时盯仿真日志，ps/top/kill 管跑飞的仿真进程，df -h / du -sh 查波形撑爆磁盘。",
+    "points": [
+      "<b>文件与日志</b>：<code>find path -name \"*.sv\"</code> 找源码；<code>tail -f sim.log</code> 实时滚动看跑仿真的日志；<code>less sim.log</code> 分页看超大日志（按 <code>/</code> 搜关键字，按 <code>G</code> 跳文件末尾）。",
+      "<b>进程管理</b>：<code>ps -ef | grep simv</code> 查后台卡死的仿真进程；<code>kill -9 PID</code> 强杀；大公司集群常用 <code>bjobs / bkill</code>（LSF 调度系统）。",
+      "<b>磁盘空间（极高频痛点）</b>：FSDB 波形很容易撑爆硬盘！用 <code>df -h</code> 看分区剩余空间，用 <code>du -sh *</code> 定位是哪个仿真目录占了上百 GB。"
+    ],
+    "followup": "如何把一个跑仿真命令放到后台运行，且关闭 SSH 终端后不会中断？（答：用 <code>nohup make sim > run.log 2>&1 &</code>，或直接在 <code>tmux</code> / <code>screen</code> 会话里跑！）"
+  },
+  {
+    "id": "EDA-03",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "Linux 文件权限 chmod 755 代表什么？软链接（ln -s）和硬链接有什么区别？",
+    "code": "chmod 755 run_sim.sh\nln -s /proj/rtl/v2.0 ./rtl_latest",
+    "summary": "r=4, w=2, x=1，755 表示所有者可读可写可执行，同组和其他人可读可执行；软链接是指向路径的快捷方式（可跨分区/链目录），硬链接是指向同一 inode 的别名。",
+    "points": [
+      "<b>权限计算</b>：三位数字分别对应 <b>Owner（属主）/ Group（同组）/ Others（其他）</b>。<code>7 = 4+2+1 (rwx)</code>，<code>5 = 4+0+1 (r-x)</code>；写好的脚本必须 <code>chmod +x script.sh</code> 才能直接 <code>./script.sh</code> 运行。",
+      "<b>软链接（Symbolic Link，ln -s）</b>：类似 Windows 快捷方式，有独立 inode，存的是目标路径字符串；<b>可以链接目录、可以跨文件系统</b>，但删掉原文件后软链接会变红失效（断链）。验证中常用于指向最新 RTL/网表版本。",
+      "<b>硬链接（Hard Link，ln）</b>：与原文件共享同一个 inode 和数据块；删掉原文件后通过硬链接依然能读到数据（引用计数归零才真删）；不能链接目录，不能跨文件系统。"
+    ],
+    "followup": "为什么验证环境里引入上游释放的 RTL 版本时，常喜欢建一个 rtl_cur 软链接而不是直接 cp 拷贝一份？（答：省磁盘空间、切换 RTL 版本只需改一次软链接指向，而且不会出现改乱本地拷贝导致版本不一致的问题。）"
+  },
+  {
+    "id": "EDA-04",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "Makefile 的核心语法三要素是什么？.PHONY 和自动变量 $@、$<、$^ 分别代表什么？",
+    "code": ".PHONY: comp sim clean\ncomp:\n\tvcs -full64 -sverilog -f filelist.f -o simv",
+    "summary": "三要素是“目标（Target）：依赖（Prerequisites）+ Tab 缩进命令（Recipe）”；.PHONY 声明伪目标防同名文件冲突；$@ 是目标，$< 是第一个依赖，$^ 是全部依赖。",
+    "points": [
+      "<b>核心规则</b>：只有当目标不存在，或任意依赖文件的修改时间比目标更新时，才执行下面的命令（命令前<b>必须是 Tab</b>，不能是空格）。",
+      "<b>.PHONY 作用</b>：如果目录下恰好新建了一个叫 <code>clean</code> 的文件，直接敲 <code>make clean</code> 会提示“clean 已是最新”而不执行删除命令；加上 <code>.PHONY: clean</code> 强制每次必执行。",
+      "<b>三大自动变量</b>：<code>$@</code> 代表当前规则的<b>目标名</b>；<code>$<</code> 代表<b>第一个依赖文件</b>；<code>$^</code> 代表<b>所有依赖文件</b>（去重）。",
+      "<b>变量赋值区别</b>：<code>=</code> 递归延时展开；<code>:=</code> 立即展开；<code>?=</code> 未定义时才赋默认值（非常适合命令行传参 <code>make sim TEST=sanity_test</code>）。"
+    ],
+    "followup": "在 Makefile 里用 TEST ?= base_test，怎么在命令行临时覆盖它跑另一个用例？（答：直接敲 <code>make sim TEST=err_inject_test</code> 即可覆盖！）"
+  },
+  {
+    "id": "EDA-05",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "VCS 的标准仿真流程分为哪几步？（两步法 vs 三步法）",
+    "code": "# 两步法(纯 SV/Verilog):\nvcs [编译选项] -f filelist.f -o simv\n./simv [仿真选项]\n\n# 三步法(含 VHDL 混合仿真):\nvlogan / vhdlan -> vcs (elaborate) -> ./simv",
+    "summary": "纯 Verilog/SV 工程最常用两步法（vcs 编译生成可执行文件 simv -> 运行 ./simv 仿真）；含 VHDL 混合设计或增量编译用三步法（分析 vlogan/vhdlan -> 细化 vcs -> 仿真 simv）。",
+    "points": [
+      "<b>两步法</b>：1）<b>Compile &amp; Elaborate</b>：<code>vcs</code> 一次完成语法分析、例化连接并编译生成 C/C++ 二进制可执行文件 <code>simv</code>；2）<b>Simulate</b>：运行 <code>./simv +UVM_TESTNAME=xxx</code> 跑仿真出日志和波形。",
+      "<b>三步法优势</b>：1）支持 Verilog/SV + VHDL 混合仿真；2）支持分库增量编译（RTL 没改时只重编 Testbench，节省大型 SoC 编译时间）。",
+      "<b>黄金效率习惯</b>：编译一次 <code>simv</code> 后，可通过不同命令行参数（<code>+UVM_TESTNAME</code>、<code>+ntb_random_seed</code>）连续跑几十上百个不同 testcase，无需重复编译！"
+    ],
+    "followup": "如果只修改了一个 UVM testcase 的代码，需要重新编译吗？如果只是换了一个已编译好的 testcase 名字或随机种子呢？（答：改了任何 <code>.sv</code> 源码都必须重新编译生成 <code>simv</code>；仅仅切换已包含在编译列表里的 <code>+UVM_TESTNAME</code> 或改 <code>+ntb_random_seed</code> 不需要重新编译，直接跑 <code>./simv</code> 即可！）"
+  },
+  {
+    "id": "EDA-06",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "VCS 常用的编译选项和仿真运行选项有哪些？",
+    "code": "vcs -full64 -sverilog -ntb_opts uvm-1.2 -debug_access+all -timescale=1ns/1ps -l comp.log\n./simv +UVM_TESTNAME=my_test +ntb_random_seed=12345 +UVM_VERBOSITY=UVM_MEDIUM -l sim.log",
+    "summary": "编译侧常用 -full64 / -sverilog / -ntb_opts uvm / -debug_access+all / -kdb / -cm；仿真侧常用 +UVM_TESTNAME / +ntb_random_seed / +UVM_VERBOSITY / -cm_name。",
+    "points": [
+      "<b>高频编译选项</b>：<code>-full64</code>（64 位模式）、<code>-sverilog</code>（支持 SV）、<code>-ntb_opts uvm-1.2</code>（内置 UVM 库）、<code>-debug_access+all</code>（允许 dump 波形/力信号/调试）、<code>-kdb</code>（生成 Verdi KDB 数据库）、<code>-f filelist.f</code>（文件列表）、<code>-l comp.log</code>（保存日志）。",
+      "<b>高频仿真选项（plusargs）</b>：<code>+UVM_TESTNAME=xxx</code>（指定用例）、<code>+ntb_random_seed=xxx</code> 或 <code>+ntb_random_seed_automatic</code>（随机种子）、<code>+UVM_VERBOSITY=UVM_HIGH</code>（日志级别）、<code>+UVM_TIMEOUT=1ms</code>（超时保护）。"
+    ],
+    "followup": "为什么大批量回归测试（Regression）时，一般会把 -debug_access+all 关掉且不默认 dump 波形？（答：开启全调试权限和 dump FSDB 波形会让仿真速度变慢数倍且吃光磁盘空间；通常回归跑高速无波形模式，只针对 Fail 的用例用相同 seed 单独重跑并开波形 Debug！）"
+  },
+  {
+    "id": "EDA-07",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "在 VCS 中如何收集代码覆盖率和功能覆盖率？怎么合并多用例报告并查看？",
+    "code": "# 编译和仿真加覆盖率选项:\nvcs ... -cm line+cond+fsm+tgl+branch -cm_dir simv.vdb\n./simv ... -cm line+cond+fsm+tgl+branch -cm_name test1\n# 合并并生成报告:\nurg -dir ./cov/*.vdb -dbname merged.vdb -report urgReport\nverdi -cov -covdir merged.vdb &",
+    "summary": "编译与仿真均需加上 -cm line+cond+fsm+tgl+branch 生成 .vdb 数据库；多用例跑完后用 urg 命令合并 .vdb 并输出 HTML 报告，或用 Verdi -cov 图形化分析覆盖率空洞。",
+    "points": [
+      "<b>代码覆盖率开关</b>：<code>-cm line+cond+fsm+tgl+branch</code>（可按需开启）；可用 <code>-cm_hier cov.cfg</code> 指定只统计 DUT 模块而排除 Testbench 代码。",
+      "<b>功能覆盖率</b>：只要 RTL/TB 里写了 SV <code>covergroup</code>，VCS 会自动把功能覆盖率一并存入同一个 <code>.vdb</code> 数据库里。",
+      "<b>合并与查看</b>：回归完所有 case 后，用 <code>urg -dir *.vdb -dbname merged.vdb</code> 合并全部覆盖率，用浏览器看 <code>urgReport/dashboard.html</code> 或用 <code>verdi -cov -covdir merged.vdb</code> 逐行排查未覆盖点并导出 Waiver（<code>.el</code> 文件）。"
+    ],
+    "followup": "每次仿真如果不加 -cm_name 指定独立名字，连续跑两个用例覆盖率会怎样？（答：如果都往同一个 <code>simv.vdb</code> 里写且不区分 <code>-cm_name</code>，后面的仿真结果会把前面的覆盖掉！）"
+  },
+  {
+    "id": "EDA-08",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "怎么在仿真中 Dump FSDB 波形并用 Verdi 加载 Debug？",
+    "code": "initial begin\n  if ($test$plusargs(\"DUMP_FSDB\")) begin\n    $fsdbDumpfile(\"wave.fsdb\");\n    $fsdbDumpvars(0, tb_top);\n    $fsdbDumpMDA(); // 若需查看多维数组/RAM\n  end\nend",
+    "summary": "在 tb_top 的 initial 块调用 $fsdbDumpfile / $fsdbDumpvars（编译时链接 Verdi 的 PLI/novas 库并加 -kdb），跑完后用 verdi -dbdir simv.daidir -ssf wave.fsdb 打开波形与源码联动追踪。",
+    "points": [
+      "<b>Dump 参数含义</b>：<code>$fsdbDumpvars(0, tb_top)</code> 中的 <code>0</code> 表示从 <code>tb_top</code> 开始递归 dump <b>所有子层次</b>；设为 <code>1</code> 只 dump 顶层信号。",
+      "<b>数组/类调试</b>：默认不 dump 二维数组（memory），需额外调用 <code>$fsdbDumpMDA()</code>；配合 <code>$test$plusargs(\"DUMP_FSDB\")</code> 可通过仿真命令行 <code>+DUMP_FSDB</code> 灵活开关波形。",
+      "<b>Verdi 追踪技巧</b>：双击波形里出错的信号跳到源码 -> 在源码按 <b>Active Annotation（显示当前时刻信号值）</b> -> 双击变量向前追驱动源（Trace Driver）或追负载（Trace Load），快速锁定根因！"
+    ],
+    "followup": "如果仿真跑了很久，不想从 0ns 就开始 dump 巨大的波形，怎么控制只 dump 出错前后的某一段波形？（答：使用 <code>$fsdbDumpoff</code> 和 <code>$fsdbDumpon</code> 在指定时间或触发条件前后开关，或用 <code>$fsdbAutoSwitchDumpfile</code> 按大小自动切分滚动覆盖波形文件！）"
+  },
+  {
+    "id": "EDA-09",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P0",
+    "title": "回归测试（Regression）中，怎么保证随机性且发现 Fail 后能 100% 精准复现？",
+    "code": "./simv +UVM_TESTNAME=rand_test +ntb_random_seed_automatic\n# 复现 Fail 时指定日志里打印的固定 seed:\n./simv +UVM_TESTNAME=rand_test +ntb_random_seed=987654321 +DUMP_FSDB",
+    "summary": "靠伪随机数生成器（PRNG）+ 随机种子（Seed）：回归时每个用例给不同种子（如自动种子）探索大状态空间；一旦 Fail，从日志取出那个唯一 Seed 重新运行，就能 100% 复现完全相同的激励和 Bug。",
+    "points": [
+      "<b>随机稳定性（Random Stability）</b>：只要代码不变、种子不变，SV 约束求解器产生的随机序列是完全确定、可复现的。",
+      "<b>复现标准流程</b>：回归脚本跑出 1 个 Fail -> 查看该用例日志里的 <code>seed</code>（如 <code>seed = 987654321</code>）-> 命令行固定传入 <code>+ntb_random_seed=987654321 +DUMP_FSDB +UVM_VERBOSITY=UVM_HIGH</code> 单跑复现并开 Verdi Debug。",
+      "<b>破坏随机稳定性的常见坑</b>：在原有代码前面新增了新的随机调用或 <code>fork</code> 线程，可能会改变后续对象的随机种子链，导致旧 seed 复现不出原来的 Bug（所以改代码调试时尽量用 <code>$display</code>，不要乱插 <code>$urandom</code>）。"
+    ],
+    "followup": "在 SV 里做随机化时，为什么推荐用 $urandom / obj.randomize() 而尽量不要用 Verilog 的 $random？（答：<code>$random</code> 使用全局共享的单一随机种子池，多线程一变化就全乱；而 SV 的 <code>$urandom</code> 和 <code>randomize()</code> 为每个线程和每个对象维护独立的 RNG 状态，具备良好的<b>线程级/对象级随机稳定性</b>！）"
+  },
+  {
+    "id": "EDA-10",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P1",
+    "title": "芯片模块级（UT）验证的完整工程流程是怎样的？",
+    "code": "",
+    "summary": "核心六步走：吃透 Spec -> 拆解验证点写 Verification Plan -> 搭建 UVM 平台 -> 冒烟测试（Smoke Test）-> 写定向/随机用例并做回归 Debug -> 覆盖率收敛与 Sign-off 评审。",
+    "points": [
+      "<b>1. 读 Spec &amp; 写 VPlan</b>：通读设计规格书，与设计工程师对齐模糊点，分解出完整的功能测试点（Feature List）、覆盖率点和异常场景，形成验证计划（VPlan）并组织评审。",
+      "<b>2. 搭验证环境（TB）</b>：规划架构（Agent/VIP、Ref Model、Scoreboard、RAL、Assertion、Coverage），搭出可编译运行的 UVM 框架。",
+      "<b>3. 冒烟测试（Sanity/Smoke）</b>：跑通最基本的复位、寄存器读写和一条数据通路，确认环境与 RTL 基本连通。",
+      "<b>4. 全面验证与回归</b>：编写约束随机用例和定向边界用例，搭建自动化回归脚本，提交 Bug（Jira/Bugzilla）并跟踪设计修复。",
+      "<b>5. 覆盖率收敛 &amp; Sign-off</b>：分析代码/功能/断言覆盖率空洞，补用例或评审合理 Waiver，最终达成 0 Error + 覆盖率达标，完成签核（Sign-off）。"
+    ],
+    "followup": "你认为验证工程师在整个流程里最容易漏测的是哪类 Bug？（答：1）Spec 没写清楚的<b>边界条件与异常场景</b>（如突发中途复位、满时读写、非法配置组合）；2）多模块并发交互和背压反压场景；3）功能覆盖率本身漏写了测试点。）"
+  },
+  {
+    "id": "EDA-11",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P1",
+    "title": "定向测试（Directed Test）和受约束随机测试（CRV）各有什么优缺点？怎么结合？",
+    "code": "",
+    "summary": "定向测试精准高效、适合测主通路和极窄边界点，但难发现意料之外的组合 Bug；CRV 自动探索海量交叉组合、抓深层 Corner Case 能力极强，但前期搭平台和收尾打最后 5% 覆盖率成本高。",
+    "points": [
+      "<b>定向测试（Directed）</b>：人工把激励一步步写死。优点是上手快、调试直观；缺点是“只能测到你提前想到的场景”，工作量随复杂度呈指数爆炸。",
+      "<b>受约束随机（CRV）</b>：靠 SV 约束 + 种子自动批量产生合法激励，配合自动比对（Scoreboard）和功能覆盖率反馈。能发现大量连设计工程师都想不到的奇葩组合 Bug！",
+      "<b>业界最佳组合</b>：前期用少量定向用例做 <b>Smoke/Sanity</b> 通路打通 -> 中期靠 <b>CRV 回归</b>把覆盖率一口气刷到 90%~95% -> 后期针对 CRV 极难撞到的最后几个死角（如特定错误序列）写少量<b>定向用例</b>精准补齐到 100%。"
+    ],
+    "followup": "做 CRV 时，如果约束写得太紧和写得太松分别会有什么问题？（答：太紧会退化成定向测试、丢失随机探索空间；太松会产生大量非法激励导致报错或把大量算力浪费在无意义的普通状态上，迟迟打不到边界值——需要用 <code>dist</code> 权重把边界值概率调高！）"
+  },
+  {
+    "id": "EDA-12",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P1",
+    "title": "什么是门级仿真（GLS / 后仿）？它和 RTL 前仿有什么区别？主要验证什么？",
+    "code": "",
+    "summary": "GLS（Gate-Level Simulation）是对综合或布局布线（P&R）后生成的门级网表（含标准单元和 SDF 反标延时）做的仿真；虽然速度极慢，但能查出 STA 漏掉的异步时序、X 态初始化和综合优化错误。",
+    "points": [
+      "<b>与前仿的区别</b>：前仿跑的是功能 RTL（零延时，快）；后仿跑的是带工艺库标准单元的门级网表（分零延时网表仿和带 <b>SDF 时序反标</b>的带延时后仿），速度通常慢 10~50 倍。",
+      "<b>后仿核心查什么</b>：1）<b>复位与 X 态传播</b>（未复位寄存器在门级可能引发灾难性 X 态扩散，前仿常因 2-state/if-else 掩盖）；2）<b>跨时钟域与伪路径时序</b>（STA 被设为 false_path/multicycle_path 没查到的真实路径违例）；3）<b>DFT 扫描链 / 上电初始化序列 / 综合工具误优化</b>。",
+      "<b>验证策略</b>：因为后仿太慢，不会把全部前仿回归重跑一遍，而是精选代表性的 Smoke、低功耗、复位、时钟切换和关键高速通路用例跑后仿。"
+    ],
+    "followup": "后仿里最常见的崩溃现象是什么？（答：<b>X 态传播（X-Propagation）</b>！比如异步同步器第一级触发器采样违背 Setup/Hold 时，工艺库模型会吐出 <code>X</code>，若没给同步器第一级关掉 timing check（<code>+notimingcheck</code> / tcheck 文件），整个芯片都会被 X 态染红！）"
+  },
+  {
+    "id": "EDA-13",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P1",
+    "title": "Python / Perl / Shell 脚本在 IC 验证工作中主要用来干什么？",
+    "code": "",
+    "summary": "主要用于验证自动化提效：回归测试调度与日志解析、从 Excel 自动生成代码（如 RAL/寄存器表/连线）、生成复杂算法测试激励（Golden Data）以及覆盖率统计报表。",
+    "points": [
+      "<b>回归测试脚本（Regression Runner）</b>：自动读取用例清单，批量调用 LSF/VCS 并行跑上百个 seed，跑完自动正则扫描 <code>UVM_ERROR/FATAL</code> 汇总生成 PASS/FAIL 邮件或表格报告。",
+      "<b>代码自动生成</b>：解析 Excel/CSV/XML 寄存器表自动生成 UVM RAL 寄存器模型、RTL 寄存器代码或顶层信号连接，杜绝手写低级笔误。",
+      "<b>参考模型与数据生成</b>：在图像、AI、通信类芯片中，常用 Python（NumPy/PyTorch）生成输入激励文件和期望输出文件（Golden Reference）供 SV/UVM 比对。"
+    ],
+    "followup": "Shell 和 Python 在写验证脚本时你一般怎么选？（答：几行到几十行的简单文件批处理、调 EDA 命令串流程用 <b>Shell / Makefile</b> 最快；涉及复杂正则解析、Excel/JSON 处理、数据结构统计或生成 Golden 数据时优先用 <b>Python</b>，可维护性高得多。）"
+  },
+  {
+    "id": "EDA-14",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P1",
+    "title": "在 Linux 服务器上用 Vim 看代码和写代码，最常用的高效快捷键有哪些？",
+    "code": "",
+    "summary": "IC 工程师几乎天天在 Linux 终端里用 Vim：熟练掌握跳转（gg/G/行号G）、搜索（/、*、n）、复制粘贴删行（yy/p/dd）、列块编辑（Ctrl+v）和全局替换（:%s/a/b/gc）就能极大提效。",
+    "points": [
+      "<b>快速移动</b>：<code>gg</code> 跳文件首、<code>G</code> 跳文件尾、<code>:120</code> 跳第 120 行、<code>%</code> 在成对括号 <code>()/[]/{}</code> 间跳转。",
+      "<b>高频搜索</b>：光标放变量上按 <code>*</code> 向下搜同词、<code>#</code> 向上搜、<code>n/N</code> 切换下一个/上一个。",
+      "<b>编辑神技</b>：<code>dd</code> 删行、<code>yy</code> 复制行、<code>p</code> 粘贴、<code>u</code> 撤销、<code>Ctrl+r</code> 重做；<b><code>Ctrl+v</code> 进入列块模式</b>（验证写几十行端口例化/批量加注释神器：选列 -> <code>I</code> 输入 -> 按两下 Esc）。",
+      "<b>批量替换与分屏</b>：<code>:%s/old/new/gc</code> 全局交互替换；<code>:vsp file2</code> 垂直分屏对照看 RTL 和 TB，<code>Ctrl+w w</code> 切窗口。"
+    ],
+    "followup": "在 Vim 里怎么取消搜索完一直高亮的黄色底纹？（答：命令模式输入 <code>:noh</code>（nohighlight）即可瞬间取消高亮。）"
+  },
+  {
+    "id": "EDA-15",
+    "module": "EDA",
+    "moduleName": "Linux / 脚本 / EDA",
+    "priority": "P1",
+    "title": "团队协作中 Git 常用命令有哪些？git merge 和 git rebase 有什么区别？",
+    "code": "",
+    "summary": "日常用 status/diff/add/commit/pull/push/branch/stash；merge 保留真实分叉并产生合并节点，rebase 把当前分支提交“搬家”接到目标分支最新顶端形成一条直线历史。",
+    "points": [
+      "<b>高频保命命令</b>：<code>git status</code> 看改动、<code>git diff</code> 看差异、<code>git stash</code> / <code>git stash pop</code> 临时暂存未写完的代码方便切分支、<code>git log --oneline --graph</code> 看提交树。",
+      "<b>merge vs rebase</b>：<code>git merge</code> 保留完整分支合并记录（安全、不改历史）；<code>git rebase</code> 让提交历史干净成一条直线，但会改写 commit hash，<b>绝对不要对已经 push 给别人共享的公共分支（如 main）做 rebase</b>！",
+      "<b>回退区分</b>：<code>git revert</code> 新增一个反向提交来撤销（安全，适合已 push 的提交）；<code>git reset --hard</code> 直接抹掉历史记录（只适合本地未推送的提交）。"
+    ],
+    "followup": "如果正在开发一个新验证用例写到一半，突然需要切到主分支帮同事复现一个紧急 Bug，不想把写了一半的脏代码 commit 上去怎么办？（答：执行 <code>git stash</code> 把当前工作区改动暂存起来，切分支查完 Bug 切回来后再 <code>git stash pop</code> 恢复现场！）"
+  }
+]

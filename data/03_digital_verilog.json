@@ -1,0 +1,525 @@
+[
+  {
+    "id": "DIG-01",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "阻塞赋值（=）和非阻塞赋值（<=）有什么区别？RTL 编码的黄金法则是什么？",
+    "code": "",
+    "summary": "阻塞赋值顺序执行、立即更新（Active 区），用于组合逻辑；非阻塞赋值并行计算右值、在 NBA 区统一更新左值，用于时序逻辑。",
+    "points": [
+      "<b>执行机制</b>：阻塞赋值 <code>=</code> 会阻塞下一条语句直到本条赋值完成；非阻塞赋值 <code><=</code> 先把整个 always 块内所有右值算完，再在时间步末的 NBA 区域同时更新左值（完美匹配真实触发器时钟沿并行采样特性）。",
+      "<b>编码黄金法则</b>：1）时序逻辑（<code>always @(posedge clk)</code>）统一用 <b><code><=</code></b>；2）组合逻辑（<code>always @(*)</code> / <code>always_comb</code>）统一用 <b><code>=</code></b>；3）不要在同一个 always 块里混用 <code>=</code> 和 <code><=</code>；4）不要在多个 always 块里对同一个变量赋值。"
+    ],
+    "followup": "如果时序逻辑里错用了阻塞赋值（=）写两级移位寄存器，会发生什么？（答：若写成 <code>q1 = d; q2 = q1;</code>，综合后会退化成只有一级触发器，两拍变一拍；若顺序反着写还会导致仿真竞争冒险！）"
+  },
+  {
+    "id": "DIG-02",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "什么是 Latch（锁存器）？什么情况下会产生 Latch？为什么同步电路中要避免它？",
+    "code": "",
+    "summary": "Latch 是电平敏感的存储单元；当组合逻辑中存在不完整的条件分支（if 缺 else、case 缺 default 或分支未对所有输出赋值）时就会综合出 Latch。",
+    "points": [
+      "<b>产生原因</b>：组合逻辑 <code>always @(*)</code> 中如果某条路径没有给输出赋新值，电路就必须“记住”原来的值，综合工具只能插入 Latch。",
+      "<b>主要危害</b>：1）<b>电平透明</b>，使能有效期间输入毛刺直接透传到输出，抗干扰极差；2）<b>破坏静态时序分析（STA）</b>，给后端时序收敛带来极大麻烦；3）不利于 DFT 扫描链测试。",
+      "<b>避免方法</b>：1）<code>if</code> 补全 <code>else</code>，<code>case</code> 补全 <code>default</code>；2）最佳实践是在 <code>always @(*)</code> 开头先给所有输出赋<b>默认值</b>（如 <code>out = 0;</code>）。"
+    ],
+    "followup": "时序逻辑 always @(posedge clk) 里写 if 而不写 else，会产生 Latch 吗？（答：不会！时序逻辑本身就由 Flip-Flop 触发器构成，不写 else 只会综合成带使能端（EN）的触发器保持原值，完全合法。）"
+  },
+  {
+    "id": "DIG-03",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "触发器（Flip-Flop）和锁存器（Latch）的本质区别是什么？",
+    "code": "",
+    "summary": "Flip-Flop 是边沿触发（主从两级结构，抗毛刺强、STA 友好）；Latch 是电平敏感（使能期间输入直通输出，面积小但易传毛刺）。",
+    "points": [
+      "<b>触发方式</b>：FF 只在时钟上升沿/下降沿瞬间采样；Latch 在使能信号为高（或低）电平的整个时间段内输出随输入实时变化。",
+      "<b>面积与功耗</b>：一个 DFF 通常由两个反相使能的 Latch 级联（主从结构）构成，因此 Latch 面积更小、功耗更低（高端定制 CPU 或门控时钟 ICG 中会谨慎利用 Latch 做时间借用 Time Borrowing）。",
+      "<b>通用 ASIC/FPGA</b>：绝大多数同步数字逻辑统一使用 DFF。"
+    ],
+    "followup": "既然要避免 Latch，那门控时钟单元（ICG）里为什么反而用到了 Latch？（答：ICG 用一个低电平透明的 Latch 锁存 en 信号，保证在时钟高电平期间使能信号绝对稳定，从而彻底消除门控时钟毛刺！）"
+  },
+  {
+    "id": "DIG-04",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "什么是建立时间（Setup Time）和保持时间（Hold Time）？请写出时序检查公式。",
+    "code": "Setup: T_clk + T_skew >= T_cq + T_comb_max + T_setup\nHold : T_cq + T_comb_min >= T_hold + T_skew",
+    "summary": "Setup 是时钟沿到来前数据必须提前稳定的最短时间；Hold 是时钟沿过后数据必须继续保持稳定的最短时间。",
+    "points": [
+      "<b>建立时间检查（Max Path）</b>：数据从发射触发器（FF1）出发，经 <code>T_cq + T_comb_max</code> 到达捕获触发器（FF2）时，必须比下一个时钟沿（<code>T_clk + T_skew</code>）至少早到 <code>T_setup</code>。",
+      "<b>保持时间检查（Min Path）</b>：同一个时钟沿下，FF1 新发出的数据经最快路径 <code>T_cq + T_comb_min</code> 到达 FF2 时，不能早于 FF2 完成对上一拍数据的保持要求（<code>T_hold + T_skew</code>），否则会冲掉上一拍数据。",
+      "<b>时钟偏斜（T_skew）</b>：<code>T_skew = T_clk2 - T_clk1</code>；正向 skew 有利于 Setup，但恶化 Hold。"
+    ],
+    "followup": "Setup 和 Hold 检查分别是针对“同一时钟沿”还是“相邻两个时钟沿”？（答：Setup 检查是<b>相邻两个时钟沿</b>（发射沿 vs 下一拍捕获沿），因此与时钟周期 T_clk 有关；Hold 检查是<b>同一个时钟沿</b>，与时钟周期无关！）"
+  },
+  {
+    "id": "DIG-05",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "出现 Setup 违例和 Hold 违例分别怎么修？为什么 Hold 违例不能靠降频解决？",
+    "code": "",
+    "summary": "Setup 违例靠“拉长周期或缩短组合逻辑延时”（降频/插流水线/逻辑优化）；Hold 违例靠“增加数据路径延时”（插 Buffer/Delay Cell），降频对 Hold 完全无效。",
+    "points": [
+      "<b>为什么降频修不了 Hold</b>：Hold 公式 <code>T_cq + T_comb_min >= T_hold + T_skew</code> 中<b>不含时钟周期 T_clk</b>，因为 Hold 是在同一个时钟沿发生的“新数据跑太快冲掉旧数据”，降频毫无作用！所以芯片流片回来如果出现 Hold 违例芯片就彻底废了，而 Setup 违例还能降频救一下。",
+      "<b>修 Setup 违例（前端/后端）</b>：1）<b>插流水线（Pipeline）</b>切分长组合逻辑；2）优化组合逻辑（如用并行加法树、把大 fanout 信号复制寄存器降负载）；3）后端换低阈值电压（LVT）快单元、调大驱动尺寸、有用时钟偏斜（Useful Skew）；4）降低时钟频率。",
+      "<b>修 Hold 违例</b>：主要由后端在数据路径上插入 <b>Buffer / Delay Cell</b>，或换用高阈值电压（HVT）慢单元，或减小正向 T_skew。"
+    ],
+    "followup": "为什么前端做 RTL 设计时主要关心 Setup，Hold 通常留给后端修？（答：因为综合前还没有做时钟树综合（CTS），T_skew 和实际走线延时都是理想值，Hold 违例往往在 CTS 之后才真实暴露，且后端直接插 Buffer 修 Hold 非常方便。）"
+  },
+  {
+    "id": "DIG-06",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "什么是亚稳态（Metastability）？为什么会产生？如何降低其发生概率？",
+    "code": "",
+    "summary": "当触发器输入在 Setup/Hold 窗口内跳变时，输出无法在规定时间内稳定到 0 或 1，而停留在中间振荡不定态，这就是亚稳态；它无法 100% 根除，只能通过同步器大幅提高平均无故障时间（MTBF）。",
+    "points": [
+      "<b>产生原因</b>：跨时钟域异步信号传输、异步复位撤离或外部异步按键输入，导致信号跳变落在目标触发器的 Setup/Hold 窗口内。",
+      "<b>危害</b>：亚稳态沿后续组合逻辑传播，不同下游分支可能把同一中间电平识别成不同值（一边看成 0 一边看成 1），导致状态机跑飞、逻辑错乱。",
+      "<b>缓解措施</b>：使用<b>两级/多级触发器同步器</b>，给第一级亚稳态留出整整一个时钟周期去衰减稳定；选用响应更快的专用同步触发器（Sync FF）；降低采样时钟频率或输入翻转频率均可提升 MTBF。"
+    ],
+    "followup": "两级同步器能不能消除第一级触发器的亚稳态？（答：不能！第一级依然会产生亚稳态，第二级的作用是给它留出一个时钟周期的稳定时间，让亚稳态传到第二级输出端之前以极高概率恢复为确定的 0 或 1。）"
+  },
+  {
+    "id": "DIG-07",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "单 bit 信号跨时钟域（CDC）如何处理？慢到快和快到慢有什么区别？",
+    "code": "",
+    "summary": "慢时钟域到快时钟域直接用两级触发器打拍即可；快时钟域到慢时钟域如果脉冲太窄会被漏采，必须先“脉冲展宽”或用“展宽+反馈握手（Toggle Synchronizer）”。",
+    "points": [
+      "<b>前提条件</b>：跨时钟域的源信号<b>必须是寄存器直接输出</b>，不能带组合逻辑毛刺（否则毛刺可能被目标时钟采到）。",
+      "<b>慢 -> 快（或宽电平信号）</b>：源信号高电平持续时间大于目标时钟周期的 1.5~2 倍，直接用目标时钟打两拍（2-FF Synchronizer）即可安全采样。",
+      "<b>快 -> 慢（窄脉冲）</b>：不能直接打两拍！常用两种做法：1）<b>脉冲转电平翻转（Toggle）+ 打两拍 + 异或边沿检测</b>；2）<b>完整 Req-Ack 四相握手同步器</b>（源端拉高 req -> 同步到目的端产生脉冲并回 ack -> 同步回源端拉低 req），彻底防漏采。"
+    ],
+    "followup": "在 RTL 仿真里，两级同步器能仿出亚稳态吗？（答：普通 RTL 仿真没有物理建立/保持时间违例建模，仿不出真实亚稳态！需要用专门的 <b>CDC 静态检查工具（如 SpyGlass CDC / Questa CDC）</b>，或在同步器仿真模型里随机注入 0/1 拍抖动。）"
+  },
+  {
+    "id": "DIG-08",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "跨时钟域单 bit 信号为什么要打两拍？打三拍是不是更好？",
+    "code": "",
+    "summary": "两级同步器已能把普通频率下的 MTBF 提高到数百年甚至数万年，性价比最高；只有超高频时钟（如 GHz 级）或车规/航天级极高可靠性场景才需打三拍。",
+    "points": [
+      "<b>第一拍</b>：采样异步信号，可能进入亚稳态，留出一个完整目标时钟周期让亚稳态自然衰减稳定。",
+      "<b>第二拍</b>：再次采样第一拍的输出，把已大概率稳定的值送入后续组合逻辑，阻断亚稳态向后传播。",
+      "<b>为什么不无脑打三拍/四拍</b>：每多打一拍都会增加一个时钟周期的<b>延迟（Latency）</b>以及额外触发器面积/功耗；一般设计中两拍 MTBF 已经远超芯片寿命，仅在极高频或高安全等级芯片中加到三拍。"
+    ],
+    "followup": "两级同步器中间允许插入组合逻辑吗？（答：绝对不允许！两级触发器必须紧挨着直连，否则组合逻辑延时和毛刺会吃掉留给亚稳态恢复的宝贵时间窗口。）"
+  },
+  {
+    "id": "DIG-09",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "快时钟域的单周期脉冲如何安全同步到慢时钟域？（手写思路）",
+    "code": "// 源时钟域: 每来一个脉冲就翻转电平\nalways @(posedge clk_a) if (pulse_a) toggle_a <= ~toggle_a;\n// 目的时钟域: 打三拍(前两拍同步, 第三拍用于边沿检测)\nalways @(posedge clk_b) sync <= {sync[1:0], toggle_a};\nassign pulse_b = sync[2] ^ sync[1];",
+    "summary": "经典方案是“脉冲转电平翻转（Toggle）+ 目的时钟域打两拍同步 + 再打一拍做异或边沿检测”；若快时钟连续脉冲间隔很近，则需加反馈握手机制（Ready/Ack）做背压。",
+    "points": [
+      "<b>Toggle 同步器原理</b>：把窄脉冲变成长期保持的电平跳变（0->1 或 1->0），慢时钟域一定能采到这次翻转，再用 <code>sync[2] ^ sync[1]</code> 还原出慢时钟域下的单周期脉冲。",
+      "<b>隐含前提</b>：源时钟域相邻两个脉冲的间隔必须大于 <b>2 个慢时钟周期</b>，否则电平来回翻了两次慢时钟还没采到就会丢脉冲！",
+      "<b>带反压的握手脉冲同步器</b>：把目的端的同步结果再打两拍反馈回源端作为 <code>ack</code>，源端在收到 <code>ack</code> 之前置 <code>busy=1</code> 禁止发下一个脉冲，保证绝对不丢。"
+    ],
+    "followup": "这个电路里目的端 sync 寄存器为什么是 3 bit 而不是 2 bit？（答：<code>sync[0]</code> 和 <code>sync[1]</code> 是两级同步器用来消亚稳态，<code>sync[2]</code> 是把同步稳定后的 <code>sync[1]</code> 再延一拍，和 <code>sync[1]</code> 异或提取双边沿脉冲。）"
+  },
+  {
+    "id": "DIG-10",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "多 bit 信号跨时钟域为什么不能每 bit 各自打两拍？有哪些正确方案？",
+    "code": "",
+    "summary": "不同 bit 走线延时不同（skew），各自打两拍可能有的 bit 采到旧值、有的采到新值，拼出一个根本不存在的错误中间值（数据一致性破坏）。",
+    "points": [
+      "<b>反例</b>：总线从 <code>4'b0111</code> 变到 <code>4'b1000</code> 时，若某 bit 晚到一拍，目的端可能采出 <code>4'b0000</code> 或 <code>4'b1111</code> 这种完全错误的数！",
+      "<b>方案 1（DMUX / 有效标志同步）</b>：控制信号 <code>valid/en</code> 打两拍同步到目的端，在同步后的有效沿直接采样保持稳定的多 bit 数据总线（要求源端数据在握手完成前保持不变）。",
+      "<b>方案 2（格雷码转换）</b>：适用于每次只增减 1 的连续计数器/地址指针（每次仅 1 bit 跳变，即使采偏也只可能是旧值或新值，不会出野值）。",
+      "<b>方案 3（异步 FIFO / 双口 RAM）</b>：大吞吐量连续数据流跨时钟域的黄金标准方案。"
+    ],
+    "followup": "静态配置寄存器（比如初始化配好后运行期间不再改变的多 bit 信号）跨时钟域需要加异步 FIFO 吗？（答：不需要！这类准静态配置信号（Quasi-Static）在逻辑使能之前早已稳定，做 CDC 检查时配置为静态豁免即可。）"
+  },
+  {
+    "id": "DIG-11",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "异步 FIFO 的核心工作原理是什么？为什么读写指针必须转成格雷码再同步？",
+    "code": "gray = bin ^ (bin >> 1);",
+    "summary": "异步 FIFO 用双口 RAM 存数据，写指针在写时钟域、读指针在读时钟域，双方把指针转成格雷码后再打两拍同步给对方用来判断空满；格雷码每次仅 1 bit 变化，彻底避免多 bit 跨时钟域采出野值。",
+    "points": [
+      "<b>核心结构</b>：Dual-Port RAM + 写地址/满标志产生逻辑（wclk 域）+ 读地址/空标志产生逻辑（rclk 域）+ 两组两级格雷码同步器。",
+      "<b>为什么必须格雷码</b>：二进制指针递增（如 <code>0111 -> 1000</code>）有多 bit 同时翻转，跨时钟域同步极易采到错误跳变值；而格雷码相邻数值<b>只有 1 bit 不同</b>，即使那一 bit 出现亚稳态，最终稳定下来要么是旧指针、要么是新指针，绝不会跳到无关地址！",
+      "<b>“虚满/虚空”安全特性</b>：由于同步延迟了 2 拍，读指针传到写域稍慢，可能导致写端误判“假满”（最多多等两拍不写），但<b>绝不会发生写覆盖（溢出）或读出无效数据（读空）</b>，完全安全！"
+    ],
+    "followup": "二进制转格雷码和格雷码转二进制的公式分别是什么？（答：二进制转格雷码：<code>G = B ^ (B >> 1)</code>；格雷码转二进制：最高位不变，从高位到低位逐位异或 <code>B[i] = B[i+1] ^ G[i]</code>。）"
+  },
+  {
+    "id": "DIG-12",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "异步 FIFO 的空（empty）和满（full）标志是如何判断的？指针位宽为什么多 1 位？",
+    "code": "assign rempty = (rgray_next == rq2_wgray);\nassign wfull  = (wgray_next == {~wq2_rgray[ADDR_W:ADDR_W-1], wq2_rgray[ADDR_W-2:0]});",
+    "summary": "指针位宽比实际 RAM 地址多 1 位（最高位作折返圈数标志）：判空时格雷码全部位相等；判满时格雷码高两位相反、其余低位全部相等。",
+    "points": [
+      "<b>为什么多 1 位</b>：深度为 2^N 的 RAM 地址只需 N 位，若读写指针都用 N 位，当 <code>wptr == rptr</code> 时无法区分是“空”还是“写套圈追上读导致满”；加上最高位 MSB 后，同圈相等为空，差一圈（MSB 相反、低 N 位相同）为满。",
+      "<b>格雷码判空（在读时钟域）</b>：<code>rgray == wgray_sync</code>（所有位完全相等）。",
+      "<b>格雷码判满（在写时钟域）</b>：由于格雷码对称反射特性，二进制相差半圈（即 MSB 相反、其余相同）转成格雷码后对应<b>最高位 MSB 和次高位 MSB-1 都相反，其余低位全部相等</b>！",
+      "<b>寄存器输出</b>：工程上用下一拍格雷码 <code>wgray_next</code> / <code>rgray_next</code> 比较后寄存输出 <code>wfull</code> / <code>rempty</code>，避免组合逻辑毛刺。"
+    ],
+    "followup": "空信号在哪个时钟域产生？满信号在哪个时钟域产生？（答：<b>空（empty）在读时钟域产生</b>（把写指针同步到读域），用来立刻阻止读操作；<b>满（full）在写时钟域产生</b>（把读指针同步到写域），用来立刻阻止写操作。）"
+  },
+  {
+    "id": "DIG-13",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "异步 FIFO 深度为什么通常要求是 2 的幂次？如果不是 2 的幂次怎么处理？",
+    "code": "",
+    "summary": "因为普通格雷码只有在 2^N 长度处从最大值回绕到 0 时才满足首尾也仅差 1 bit（循环反射特性）；非 2^N 深度可通过截断对称区间或向上取整为 2^N 来解决。",
+    "points": [
+      "<b>回绕问题</b>：以深度 6（二进制 0~5）为例，5 的格雷码是 <code>111</code>，回绕到 0（<code>000</code>）时有 3 个 bit 同时翻转，彻底破坏格雷码每次只变 1 bit 的前提！",
+      "<b>解决方法 1（最常用）</b>：直接把深度向上取整到最近的 2 的幂次（如 6 改成 8），简单可靠且多出的 RAM 空间代价极小。",
+      "<b>解决方法 2（对称截断法，适用于任意偶数深度 2K）</b>：从大于 2K 的 2^N 格雷码序列中，掐头去尾对称截出中间连续的 2K 个码值（例如 4-bit 格雷码去掉前 2 个和后 2 个，保留中间 12 个），利用格雷码上下对称性保证首尾仍只差 1 bit！"
+    ],
+    "followup": "同步 FIFO 的深度也必须是 2 的幂次吗？（答：不需要！同步 FIFO 不涉及跨时钟域和格雷码，只需用计数器 <code>cnt</code> 记录当前元素个数，任意正整数深度都可以实现。）"
+  },
+  {
+    "id": "DIG-14",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "同步 FIFO 实现空满判断有哪两种常见写法？各自优缺点是什么？",
+    "code": "// 写法1: 计数器法\nfull  = (cnt == DEPTH);\nempty = (cnt == 0);\n// 写法2: 扩展高位指针法(深度为2^N)\nempty = (wptr == rptr);\nfull  = (wptr[N] != rptr[N]) && (wptr[N-1:0] == rptr[N-1:0]);",
+    "summary": "常见有“元素计数器法”和“读写指针多扩 1 位法”；计数器法支持任意深度且方便生成 almost_full/almost_empty 水位线，扩位法省去独立计数器适合 2^N 深度。",
+    "points": [
+      "<b>计数器法（cnt）</b>：只写不读 <code>cnt+1</code>，只读不写 <code>cnt-1</code>，同时读写或都不操作保持不变。优点是支持任意深度、极易实现 <code>almost_full</code> / <code>almost_empty</code> 和当前数据量查询。",
+      "<b>扩位指针法</b>：读写指针位宽为 N+1 位，低 N 位作 RAM 寻址，最高位作绕圈标志；硬件更简洁，但要求深度是 2^N。",
+      "<b>写代码注意点</b>：写保护 <code>wr_en && !full</code>、读保护 <code>rd_en && !empty</code>（或者支持满时同时读写是否允许需按 Spec 明确）。"
+    ],
+    "followup": "FWFT（First-Word Fall-Through，首字直通）FIFO 和普通 Standard FIFO 有什么区别？（答：Standard FIFO 必须先拉高 rd_en 下一拍才吐出数据；FWFT FIFO 只要非空，队头数据就已经提前呈现在 dout 端口上，rd_en 相当于确认取走并切到下一个数据，能省 1 拍读延迟。）"
+  },
+  {
+    "id": "DIG-15",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "如何估算 FIFO 的最小深度？（经典背靠背突发计算题）",
+    "code": "最小深度 = 突发数据量 B - (突发写入总时间 T_wr × 读速率 R_rd)",
+    "summary": "永远按最恶劣场景（Worst Case：背靠背连续两个最大突发 Burst 紧挨着写入）计算写入总时间，再用“写入总量减去该时间内能读出的数据量”向上取整。",
+    "points": [
+      "<b>核心公式</b>：设最大突发数据量为 <code>B</code>，写时钟频率 <code>f_w</code>，读时钟频率 <code>f_r</code>。写完 <code>B</code> 个数据耗时 <code>T = B / f_w</code>；在此期间读端能读走 <code>R = T × f_r</code> 个数据；因此 FIFO 至少需缓存 <code>Depth >= B - B × (f_r / f_w)</code>。",
+      "<b>背靠背（Back-to-Back）陷阱</b>：若题目说“每 100 拍最多写 80 个数据”（如前 20 拍闲、后 80 拍连续写，紧接着下个 100 拍前 80 拍又连续写），则最坏连续写入量 <b><code>B = 80 × 2 = 160</code></b>，而不是 80！",
+      "<b>工程余量</b>：异步 FIFO 还要加上同步延迟（2~3 拍空满传递延迟）导致的额外余量，最后再向上取整到 2 的幂次。"
+    ],
+    "followup": "如果写频率 100MHz、读频率 80MHz，每次突发写 100 个数据（非背靠背），且每拍读写位宽相同，FIFO 最小深度是多少？（答：写耗时 100/100M = 1us，期间读出 1us × 80M = 80 个，最小深度 = 100 - 80 = 20；如果是异步 FIFO 取 2 的幂次选 32。）"
+  },
+  {
+    "id": "DIG-16",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "同步复位、异步复位、异步复位同步释放三者有何区别？请写出“异步复位同步释放”代码。",
+    "code": "always @(posedge clk or negedge rst_n_async) begin\n  if (!rst_n_async) {rst_sync_n, rst_meta_n} <= 2'b00;\n  else              {rst_sync_n, rst_meta_n} <= {rst_meta_n, 1'b1};\nend",
+    "summary": "同步复位无亚稳态但依赖时钟；纯异步复位随时生效但撤离时易违反 Recovery/Removal 产生亚稳态；“异步复位、同步释放”集两者之长，是 ASIC 标准写法。",
+    "points": [
+      "<b>同步复位</b>：只在时钟沿采样复位，抗复位毛刺、无异步撤离亚稳态；缺点是要求复位脉冲宽度大于一个时钟周期，且芯片上电时钟还没起振时无法复位，还会多消耗组合逻辑或专用同步复位端。",
+      "<b>纯异步复位</b>：不依赖时钟、上电立即可复位；缺点是复位撤离（0->1）瞬间与时钟沿异步，极易违背 Recovery/Removal 导致部分触发器退出复位、部分还没退出，系统状态撕裂！",
+      "<b>异步复位同步释放</b>：用两级触发器把外部异步复位信号同步一下——复位拉低时立即异步生效，复位拉高撤离时同步到时钟沿后再释放给内部所有逻辑，兼顾快速复位与安全撤离。"
+    ],
+    "followup": "异步复位同步释放的电路里，输入端接死 1'b1 是怎么实现同步释放的？（答：当 <code>rst_n_async</code> 变 0 时两级 FF 立即异步清零输出 0；当 <code>rst_n_async</code> 撤离变 1 时，经过 2 个时钟上升沿把 <code>1'b1</code> 打到 <code>rst_sync_n</code> 输出，从而严格对齐时钟沿释放。）"
+  },
+  {
+    "id": "DIG-17",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "什么是 Recovery Time（恢复时间）和 Removal Time（去除时间）？",
+    "code": "",
+    "summary": "它们分别是异步复位/置位信号撤离（De-assertion）相对于时钟有效沿的“建立时间”和“保持时间”。",
+    "points": [
+      "<b>Recovery Time（恢复时间）</b>：异步复位信号<b>撤离（变无效）之后</b>，到下一个有效时钟沿到来之前，必须提前留出的最短稳定时间（类比 Setup Time）。",
+      "<b>Removal Time（去除时间）</b>：有效时钟沿到来之后，异步复位信号在<b>撤离之前</b>必须继续保持有效的最短时间（类比 Hold Time）。",
+      "<b>违例后果</b>：如果复位撤离落在 Recovery/Removal 窗口内，触发器输出同样会进入亚稳态——这正是需要“异步复位、同步释放”的根本原因。"
+    ],
+    "followup": "异步复位有效拉低（Assertion）的时候需要检查 Recovery/Removal 吗？（答：不需要！拉低进入复位本身就是强制置位/清零操作，只有复位撤离（De-assertion）回到正常工作态时才存在与时钟沿的竞争。）"
+  },
+  {
+    "id": "DIG-18",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "Moore 状态机和 Mealy 状态机的区别是什么？为什么工程上推荐三段式状态机？",
+    "code": "",
+    "summary": "Moore 输出只取决于当前状态（延迟多一拍但无输入毛刺）；Mealy 输出取决于当前状态和当前输入（响应快一拍但易传毛刺）。三段式兼顾可读性、无毛刺和好时序。",
+    "points": [
+      "<b>Moore vs Mealy</b>：Moore 型输出仅是现态函数，天然与输入隔离；Mealy 型输出与当前输入直连，往往能少用一个状态且早一拍输出，但输入毛刺会直接反映到输出。",
+      "<b>一段式</b>：状态转移和输出全写在一个时序 always 块里，逻辑混乱难维护。",
+      "<b>二段式</b>：第 1 段时序块更新现态，第 2 段组合块算次态和输出；缺点是输出为组合逻辑，容易产生毛刺且不利于对外时序收敛。",
+      "<b>三段式（最推荐）</b>：1）时序块：<code>cur_state <= next_state</code>；2）组合块：计算 <code>next_state</code>；3）时序块：根据 <code>next_state</code>（或 <code>cur_state</code>）寄存输出，彻底消除输出毛刺，逻辑清晰。"
+    ],
+    "followup": "三段式状态机里，第三段时序输出为什么常常用 next_state 做判断而不是 cur_state？（答：如果用 <code>cur_state</code> 寄存输出，输出会比状态晚一拍；用 <code>next_state</code> 寄存输出，可以在时钟沿到来时让输出与新状态同步生效，既无毛刺又不额外多延一拍！）"
+  },
+  {
+    "id": "DIG-19",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "状态机编码方式（Binary、Gray、One-Hot）各自有什么优缺点？怎么选？",
+    "code": "",
+    "summary": "Binary 省触发器但译码复杂；Gray 邻态仅变 1 bit 功耗低；One-Hot 触发器多但译码极简、速度快，最适合 FPGA 和中小型高速状态机。",
+    "points": [
+      "<b>二进制编码（Binary）</b>：N 个状态只需 log2(N) 个触发器，最省寄存器，但状态译码组合逻辑较深，多 bit 翻转易产生毛刺和较高动态功耗。",
+      "<b>格雷码（Gray）</b>：相邻顺序跳转状态只有 1 bit 变化，翻转功耗低、毛刺少，适合线性顺次跳转的状态机（如计数器型 FSM）。",
+      "<b>独热码（One-Hot）</b>：N 个状态用 N 个触发器，每个状态只有 1 位为 1；判断状态只需看单个 bit，<b>组合逻辑极浅、跑得最快</b>；非常适合触发器资源极其丰富的 FPGA（一般状态数在 4~24 个时首选）。"
+    ],
+    "followup": "独热码状态机如果因为干扰跳进了非法状态（比如全 0 或两个 1）怎么办？（答：在 case 块中必须写明 <code>default: next_state = IDLE;</code>，并在综合时注意避免工具把 default 当成死代码优化掉，确保自恢复。）"
+  },
+  {
+    "id": "DIG-20",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "什么是组合逻辑的竞争冒险（毛刺）？怎么消除？",
+    "code": "",
+    "summary": "同一信号经不同延时路径到达同一逻辑门（竞争），导致输出瞬间产生尖峰脉冲（冒险/毛刺）；在同步数字电路中，最主要靠触发器打一拍（同步采样）消除，也可通过卡诺图加冗余项。",
+    "points": [
+      "<b>常见类型</b>：1）静态冒险（本应保持 1 却短暂跌到 0，如 <code>A + ~A</code>；或本应 0 却跳到 1，如 <code>A & ~A</code>）；2）动态冒险（单次跳变时振荡多次）。",
+      "<b>消除方法 1（同步设计，最常用）</b>：在组合逻辑输出端加<b>触发器（DFF）同步寄存</b>，只要毛刺在 Setup 时间之前稳定下来，触发器就根本采不到毛刺！",
+      "<b>消除方法 2（代数/卡诺图加冗余项）</b>：如 <code>Y = AB + ~AC</code> 存在静态 1 冒险，加上冗余项 <code>BC</code> 变成 <code>AB + ~AC + BC</code> 即可消除。",
+      "<b>消除方法 3（格雷码）</b>：让输入每次只变 1 bit，从源头杜绝多路同时跳变竞争。"
+    ],
+    "followup": "组合逻辑产生的毛刺什么时候最危险、绝对不能放任不管？（答：当它被直接用作<b>时钟信号、异步复位/置位信号、锁存器使能信号</b>或<b>跨时钟域源信号</b>时极度危险！这些信号必须全部由触发器干净输出。）"
+  },
+  {
+    "id": "DIG-21",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "Verilog 中 == 与 ===、case 与 casez/casex 有什么区别？",
+    "code": "",
+    "summary": "== 遇到 X/Z 返回 X（四态逻辑相等），=== 连同 X/Z 按字面精确比较只返回 0 或 1（常用于验证）；case 严格匹配四态，casez 把 Z/? 当无关项，casex 把 X/Z/? 都当无关项。",
+    "points": [
+      "<b>== vs ===</b>：<code>4'b10x0 == 4'b10x0</code> 结果是 <code>1'bx</code>（在 if 里被当作假！）；而 <code>===</code>（全等）结果是 <code>1'b1</code>。<code>===</code> 不可综合，专用于 Testbench 精确查 X/Z 态。",
+      "<b>case / casez / casex</b>：<code>case</code> 逐位精确匹配（包括 X 和 Z）；<code>casez</code> 忽略 <code>z</code> 和 <code>?</code>（适合写优先级编码器，如 <code>4'b1???</code>）；<code>casex</code> 同时忽略 <code>x</code>、<code>z</code> 和 <code>?</code>。"
+    ],
+    "followup": "在 Testbench 里如果用 if (sig == 1'bx) 想判断信号是不是 X 态，能生效吗？（答：绝对不行！<code>sig == 1'bx</code> 永远返回 <code>x</code>，在 if 里当假处理！必须用 <code>sig === 1'bx</code> 或 SV 的 <code>$isunknown(sig)</code>。）"
+  },
+  {
+    "id": "DIG-22",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "为什么 RTL 中尽量不要用 casex？综合指令 full_case / parallel_case 有什么隐患？",
+    "code": "",
+    "summary": "casex 会把仿真中的未知 X 态当通配符匹配进某个有效分支，掩盖未初始化 Bug 造成前后仿不一致；full_case/parallel_case 同样会导致综合网表与 RTL 仿真行为不一致。",
+    "points": [
+      "<b>casex 的大坑</b>：复位异常导致选择信号为 <code>X</code> 时，<code>casex</code> 会直接命中第一条分支，让 X 态凭空消失变成合法输出，掩盖严重 Bug；建议用 <code>casez</code> 并只在分支项里写 <code>?</code>，不要在待测表达式里出现 Z。",
+      "<b>full_case / parallel_case 隐患</b>：这是给综合工具的注释指令（<code>// synopsys full_case</code>），<b>仿真器根本不看注释</b>！导致 RTL 仿真按原逻辑跑、综合网表按注释简化优化，造成极其难查的前后仿不一致（Simulation-Synthesis Mismatch）。",
+      "<b>SV 替代方案</b>：SystemVerilog 引入了 <code>unique case</code> / <code>priority case</code>，既指导综合又在仿真时自动检查重叠/遗漏分支并报 Warning。"
+    ],
+    "followup": "unique case 如果发现两个分支同时匹配，或者一个分支都没匹配上，仿真器会做什么？（答：仿真器会直接报运行时 Warning/Error，帮你尽早暴露逻辑覆盖漏洞！）"
+  },
+  {
+    "id": "DIG-23",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "偶数分频和奇数（50% 占空比）分频的电路实现思路是什么？",
+    "code": "// 3分频50%占空比思路:\n// posedge clk 计数 0,1,2 -> clk_p (占空比 1/3 或 2/3)\n// negedge clk 计数 0,1,2 -> clk_n (延半拍)\n// clk_out = clk_p | clk_n (高电平1.5拍, 占空比50%)",
+    "summary": "偶数 N 分频只需计数器数到 N/2-1 时翻转输出时钟；奇数 N 分频实现 50% 占空比，需分别用上升沿和下降沿产生两个相差半周期的分频信号，再做或（或与）运算。",
+    "points": [
+      "<b>偶数 N 分频</b>：计数器从 <code>0</code> 数到 <code>N/2 - 1</code> 归零并翻转 <code>clk_div <= ~clk_div</code>，天然 50% 占空比。",
+      "<b>奇数 N 分频（50% 占空比）</b>：设 <code>N = 2k + 1</code>：1）上升沿计数 <code>0..N-1</code>，在 <code>0..(k-1)</code>（共 k 拍）拉高生成 <code>clk_p</code>（高占 k/N）；2）下降沿同样生成滞后半拍的 <code>clk_n</code>；3）将 <code>clk_p | clk_n</code> 相或，高电平宽度正好变成 <code>k + 0.5 = N/2</code> 拍！",
+      "<b>工程提醒</b>：在 ASIC/FPGA 中尽量不要拿普通组合逻辑分频时钟直接当主时钟，更推荐生成<b>单周期时钟使能脉冲（clk_en）</b>配合主时钟工作，或者用 PLL/MMCM。"
+    ],
+    "followup": "如果手撕一个 5 分频（50% 占空比），用相或（|）还是相与（&）时，clk_p 高电平应该占几拍？（答：用 <code>|</code> 时，<code>clk_p</code> 高电平占 2 拍（低 3 拍），相或延展半拍变成 2.5 拍高；用 <code>&</code> 时，<code>clk_p</code> 高电平占 3 拍，相与砍掉半拍也变成 2.5 拍高！）"
+  },
+  {
+    "id": "DIG-24",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "如何手撕一个上升沿、下降沿和双边沿检测电路？",
+    "code": "always @(posedge clk or negedge rst_n) begin\n  if (!rst_n) din_d <= 1'b0;\n  else        din_d <= din;\nend\nassign pos_edge =  din & ~din_d;\nassign neg_edge = ~din &  din_d;\nassign any_edge =  din ^  din_d;",
+    "summary": "用触发器把输入信号延迟一拍（din_d），再与当前信号（din）做逻辑组合：上升沿 din & ~din_d，下降沿 ~din & din_d，双边沿 din ^ din_d。",
+    "points": [
+      "<b>核心原理</b>：通过比较“当前值”和“上一拍的值”是否从 0->1 或 1->0 变化，输出宽度为 1 个时钟周期的指示脉冲。",
+      "<b>异步输入注意</b>：如果 <code>din</code> 来自异步时钟域或外部按键，必须<b>先打两拍同步（d1, d2）再打一拍做边沿检测（d2 & ~d3）</b>，绝对不能直接拿异步原始信号 <code>din</code> 做组合运算！"
+    ],
+    "followup": "上面代码生成的 pos_edge 是组合逻辑输出，如果在复位撤离瞬间 din 恰好为 1，会产生一个假上升沿脉冲吗？（答：会的！因为复位时 <code>din_d=0</code>，复位一结束如果 <code>din=1</code>，就会立刻出现一拍 <code>pos_edge=1</code>。若要避免，复位时可把 <code>din_d</code> 初始化为信号常态电平，或在复位后屏蔽首拍。）"
+  },
+  {
+    "id": "DIG-25",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "如何设计无毛刺时钟切换电路（Glitch-Free Clock Mux）？",
+    "code": "",
+    "summary": "绝不能直接用 assign clk_out = sel ? clk1 : clk0；必须为两路时钟分别加入同步使能控制和互相反馈互锁（交叉反馈 + 下降沿锁存），确保前一路时钟完全拉低关断后，才打开另一路时钟。",
+    "points": [
+      "<b>直接 MUX 为什么有毛刺</b>：<code>sel</code> 切换时刻与两路时钟边沿异步，极易把高电平切一半，产生极窄的“矮脉冲（Glitch）”，导致下游电路时序崩坏。",
+      "<b>无毛刺结构（针对异步双时钟）</b>：1）每一路时钟的使能端输入为 <code>sel & ~另一路已生效使能</code>（交叉反馈，确保“先关后开”）；2）在各自时钟域内用<b>两级上升沿触发器</b>消除 sel 跨时钟域亚稳态；3）最后加一级<b>下降沿触发器</b>锁存使能再与本路时钟相与，保证只在时钟低电平期间开关，两路相或输出 <code>clk_out</code>。"
+    ],
+    "followup": "为什么最后一级必须用下降沿触发器（或低电平 Latch）去控制时钟门控？（答：在时钟下降沿（进入低电平期间）才改变门控使能，确保在时钟高电平期间使能信号绝不跳变，从而绝不会切出半截高电平毛刺！）"
+  },
+  {
+    "id": "DIG-26",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "流水线（Pipeline）和并行处理（Parallel）有什么区别？各有什么代价？",
+    "code": "",
+    "summary": "流水线是在时间上切分长组合路径（插寄存器），大幅提高主频和吞吐率，代价是增加单笔数据延迟（Latency）；并行是在空间上复制多份硬件同时算，不提主频但成倍提吞吐，代价是面积和功耗翻倍。",
+    "points": [
+      "<b>流水线（面积换速度/频率）</b>：把关键路径拆成 N 段，每段延时约 1/N，最高工作频率接近提升 N 倍；满流水后每拍都能吐出一个结果（吞吐率大增），但单笔数据从进到出的绝对时间略微增加（多了 N-1 个寄存器的 T_cq + T_setup）。",
+      "<b>并行（面积换吞吐）</b>：复制 M 份处理单元同时吃 M 份数据，吞吐率提升 M 倍，单笔延迟不变，但面积/功耗约增 M 倍。",
+      "<b>结合使用</b>：高性能芯片（GPU/NPU/网络芯片）通常“既做深流水提频率，又做多通道并行提带宽”。"
+    ],
+    "followup": "插流水线有没有上限？是不是切得越细越好？（答：不是！切得越细，寄存器自身的 <code>T_cq + T_setup</code> 占比越大，且时钟树功耗、面积和分支预测失败/流水线冲刷（Flush）的代价急剧上升。）"
+  },
+  {
+    "id": "DIG-27",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P0",
+    "title": "什么是乒乓操作（Ping-Pong Buffer）？它解决什么问题？",
+    "code": "",
+    "summary": "用两块独立的存储区（RAM A 和 RAM B）交替轮流进行“写入”和“读出处理”，实现数据流的无缝连续吞吐，消除读写冲突与停顿。",
+    "points": [
+      "<b>工作流程</b>：第 1 帧周期，上游往 RAM A 写数据，同时下游处理 RAM B 里已有的上一帧数据；第 2 帧周期通过输入/输出选择开关瞬间互换——上游写 RAM B，下游读 RAM A。",
+      "<b>核心价值</b>：1）<b>无缝缓冲</b>，让低速模块可以连续吃进高速数据流（或解决单口 RAM 不能同时读写的问题）；2）用面积（双倍 Buffer）换取零停顿的高吞吐率。",
+      "<b>常见应用</b>：视频帧缓存、DMA 描述符切换、网络报文收发、AI 加速器片上权重/特征图预取。"
+    ],
+    "followup": "乒乓操作中，如果下游处理一帧的速度比上游写入一帧的速度慢，会发生什么？（答：会出现覆写丢帧！必须保证下游处理单帧的时间 <= 上游写入单帧的时间，否则需要引入反压（Backpressure）或扩大缓冲队列。）"
+  },
+  {
+    "id": "DIG-28",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "固定优先级仲裁器（Fixed Priority）和轮询仲裁器（Round-Robin）的区别及实现思路？",
+    "code": "// 固定优先级(低位优先)经典一行技巧:\ngrant = req & (~req + 1'b1);",
+    "summary": "固定优先级按预设顺序授权（简单但低优先级可能“饿死”）；轮询仲裁器把刚刚获授权的通道降到最低优先级，保证所有请求者公平获得服务、永不饥饿。",
+    "points": [
+      "<b>固定优先级（Fixed Priority）</b>：经典一行位运算 <code>grant = req & (~req + 1)</code>（即 <code>req & (-req)</code>），瞬间提取出最低位的 1！缺点是高优先级持续请求时低优先级永远得不到服务（Starvation）。",
+      "<b>轮询仲裁（Round-Robin）</b>：用一个 <code>mask</code> 屏蔽掉“上一次获胜者及它之前的位”，先对 <code>masked_req = req & mask</code> 做固定优先级仲裁；若掩码后无请求（全 0），则回绕到原始 <code>req</code> 做固定优先级仲裁！",
+      "<b>权重轮询（WRR）</b>：给各通道配权重计数器，兼顾带宽分配比例与防饥饿。"
+    ],
+    "followup": "请口述一下 req = 4'b1010 时，req & (~req + 1) 的计算过程。（答：<code>~req = 0101</code>，<code>~req + 1 = 0110</code>，<code>1010 & 0110 = 0010</code>，正好只保留了最低位的那个 1！）"
+  },
+  {
+    "id": "DIG-29",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "Valid/Ready 握手中如果直接透传会有什么时序问题？怎么用打拍（Register Slice / Skid Buffer）切路径？",
+    "code": "",
+    "summary": "valid 走正向、ready 走反向，多级串联直接透传会形成极长组合逻辑链（尤其 ready 反向组合路径）；用 Skid Buffer（2 深度微型缓冲）可以把 valid/data 和 ready 的组合路径全部切在寄存器边界上。",
+    "points": [
+      "<b>仅打拍 valid/data（Forward Slice）</b>：只切断正向 <code>valid/data</code> 组合路径，但 <code>ready</code> 仍是组合反馈（<code>ready_in = !valid_out || ready_out</code>）。",
+      "<b>打拍 ready（Skid Buffer / Backward Slice）</b>：如果对 <code>ready</code> 也打一拍，上游晚一拍才看到 <code>ready=0</code>，会多发出一拍数据！因此必须多加一个<b>旁路缓冲寄存器（Skid Reg）</b>临时兜住这多出来的一拍数据，既不丢数、满带宽（无气泡），又彻底切断了前后向所有组合路径！"
+    ],
+    "followup": "如果简单地把 valid 和 ready 都各自打一拍（不加 Skid Buffer），会发生什么？（答：要么丢数据，要么为了不丢数据只能隔一拍发一次（带宽腰斩成 50%），这就是必须用 Skid Buffer 的原因。）"
+  },
+  {
+    "id": "DIG-30",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "为什么硬件都用补码表示有符号数？如何判断两个补码相加是否溢出？",
+    "code": "overflow = (a[N-1] == b[N-1]) && (sum[N-1] != a[N-1]);\n// 或双符号位判断: overflow = c_in_msb ^ c_out_msb;",
+    "summary": "补码把减法统一成加法、消除了 +0/-0 歧义，极大简化 ALU 硬件；溢出判断法则为“同号相加结果异号”或“符号位进位 != 最高数值位进位”。",
+    "points": [
+      "<b>补码优势</b>：1）<code>A - B = A + (-B)</code>，一套加法器搞定加减法；2）0 有唯一编码（全 0），多表示一个最小负数（如 8 位范围 -128 ~ +127）。",
+      "<b>溢出判断 1（符号对比法）</b>：正 + 正得负，或负 + 负得正（异号相加永远不会溢出）。",
+      "<b>溢出判断 2（双符号位法 / 进位异或法）</b>：将两操作数符号位多扩 1 位相加，若结果的最高两位符号位不同（<code>01</code> 正溢、<code>10</code> 负溢）即溢出；等价于最高位进出位异或 <code>C_out ^ C_in</code>。"
+    ],
+    "followup": "8 位有符号数相加，如果不想溢出，结果位宽至少需要几位？（答：9 位！做加法前先把两个 8 位数符号位扩展成 9 位 <code>{a[7], a} + {b[7], b}</code>，就不会发生溢出。）"
+  },
+  {
+    "id": "DIG-31",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "Verilog 中 parameter、localparam 和 `define 有什么区别？",
+    "code": "",
+    "summary": "`define 是全局预编译宏替换（跨文件生效，易命名污染）；parameter 是模块局部常量，例化时可从外部覆写；localparam 是模块内部私有常量，外部不可修改。",
+    "points": [
+      "<b>`define</b>：作用域从定义处直到整个编译结束（全局有效），没有类型检查，常用于条件编译开关（<code>`ifdef</code>）或全局路径宏。",
+      "<b>parameter</b>：作用域仅限本模块/类，在模块例化时可通过 <code>#(WIDTH=32)</code> 动态配置不同实例的位宽/深度。",
+      "<b>localparam</b>：作用域仅限本模块内部，<b>不能</b>在例化时被外部改写，常用来定义状态机状态编码或由 parameter 推导出来的内部位宽（如 <code>localparam ADDR_W = $clog2(DEPTH);</code>）。"
+    ],
+    "followup": "为什么状态机编码推荐用 localparam（或 SV 的 enum）而不用 parameter？（答：防止别人在例化模块时不小心通过参数列表把内部状态编码给覆盖改乱了。）"
+  },
+  {
+    "id": "DIG-32",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "芯片功耗由哪几部分组成？RTL 级有哪些常见的低功耗设计方法？",
+    "code": "P_total = P_dynamic + P_static\nP_dynamic = α · C · V² · f + P_short",
+    "summary": "总功耗 = 动态功耗（翻转功耗 αCV²f + 短路功耗）+ 静态功耗（漏电流功耗）；RTL 级核心通过减少无效翻转（如门控时钟、操作数隔离）来降动态功耗。",
+    "points": [
+      "<b>动态功耗公式</b>：<code>P = α · C · V² · f</code>（α 翻转率、C 负载电容、V 供电电压、f 时钟频率），其中<b>降电压（DVFS）</b>收益最大（平方级）。",
+      "<b>RTL 低功耗常见手段</b>：1）<b>门控时钟（Clock Gating）</b>：模块空闲时关掉时钟，省去时钟树和寄存器翻转功耗（收益最大）；2）<b>操作数隔离（Operand Isolation）</b>：当乘法器/ALU 输出不被使用时，锁住其输入不随总线乱跳；3）<b>格雷码/独热码</b>降低翻转率；4）<b>多电压域 / 电源关断（Power Gating）</b>降静态漏电。"
+    ],
+    "followup": "先进工艺（如 5nm/3nm）下，静态功耗占比为什么越来越高？（答：晶体管栅极氧化层极薄、阈值电压降低，导致亚阈值漏电流和栅极隧穿漏电流急剧增大，芯片即使不翻转也会持续漏电，因此必须用 Power Gating 断电和 HVT 单元控漏电。）"
+  },
+  {
+    "id": "DIG-33",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "什么是门控时钟（ICG）？为什么不能直接用 assign gclk = clk & en？",
+    "code": "",
+    "summary": "ICG（Integrated Clock Gating）是工艺库提供的专用无毛刺时钟门控单元（内部含低电平透明 Latch + 与门）；直接用 clk & en 会在 en 跳变时把时钟切出毛刺或窄脉冲。",
+    "points": [
+      "<b>直接与门（clk & en）的危害</b>：如果 <code>en</code> 在 <code>clk=1</code> 期间变化（哪怕是带一点组合毛刺或延时偏斜），输出 <code>gclk</code> 会出现虚假上升沿/矮脉冲，导致下游触发器误触发或违背最小脉宽要求。",
+      "<b>ICG 工作原理</b>：<code>en</code> 先经过一个<b>低电平有效 Latch</b>（<code>clk=0</code> 时透明通过，<code>clk=1</code> 时锁死保持），锁存后的 <code>en_lat</code> 再和 <code>clk</code> 相与。这样在 <code>clk=1</code> 期间 <code>en_lat</code> 绝对不动，彻底杜绝毛刺！",
+      "<b>RTL 写法</b>：现代综合工具（DC）能自动识别 <code>if (en) q <= d;</code> 并在满足条件时自动插入 ICG，无需手写与门。"
+    ],
+    "followup": "ICG 内部的 Latch 需要检查什么时序？（答：需要在 <code>clk</code> 上升沿之前检查 <code>en</code> 到达 Latch 的建立/保持时间（Clock Gating Setup/Hold Check），防止上升沿瞬间锁存错值。）"
+  },
+  {
+    "id": "DIG-34",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "手撕序列检测器（如检测 1011）：重叠检测与非重叠检测有什么区别？",
+    "code": "// 移位寄存器极简写法(自动支持重叠检测):\nalways @(posedge clk or negedge rst_n)\n  if (!rst_n) shreg <= 4'b0;\n  else        shreg <= {shreg[2:0], din};\nassign hit = (shreg == 4'b1011);",
+    "summary": "检测输入 1011011 时，重叠检测会复用末尾的“1”作为下一个序列的开头（触发 2 次），非重叠检测匹配后直接清零回到 IDLE（只触发 1 次）。",
+    "points": [
+      "<b>FSM 实现（1011）</b>：状态 S0(IDLE) -> S1(1) -> S2(10) -> S3(101) -> S4(1011)。",
+      "<b>关键跳转差异（以 S4 收到下一 bit 为例）</b>：若为<b>重叠检测</b>，S4 的末尾已是 <code>1</code>，若此时输入 <code>0</code> 应跳回 <code>S2(10)</code>，输入 <code>1</code> 跳回 <code>S1(1)</code>；若为<b>非重叠检测</b>，匹配完后输入 <code>0</code> 回 <code>S0</code>，输入 <code>1</code> 回 <code>S1</code>。",
+      "<b>移位寄存器妙招</b>：如果是<b>重叠检测</b>，用 4 位移位寄存器 + 比较器只需 5 行代码，比状态机简单且不易画错跳转！"
+    ],
+    "followup": "如果是非重叠检测，还能只用简单的 4 位移位寄存器直接比较吗？（答：直接比较会变成重叠检测；若非重叠，需要在检测到 hit 后额外加一个 2-bit 计数器（清零重新凑满 4 拍）或直接用 FSM 实现更清晰。）"
+  },
+  {
+    "id": "DIG-35",
+    "module": "DIGITAL",
+    "moduleName": "数电 & Verilog",
+    "priority": "P1",
+    "title": "`timescale 1ns/1ps 中两个参数分别是什么意思？多文件 timescale 混用会出什么坑？",
+    "code": "`timescale 1ns / 1ps  // 时间单位 / 时间精度",
+    "summary": "前面是时间单位（#1 代表 1ns），后面是时间精度（仿真器能分辨的最小时间步长，决定 #1.2345 的四舍五入精度）；精度不能大于单位。",
+    "points": [
+      "<b>示例</b>：在 <code>`timescale 1ns/1ps</code> 下，<code>#5</code> 是 5ns，<code>#1.2346</code> 会按 1ps（0.001ns）四舍五入成 1.235ns。",
+      "<b>多文件混用大坑</b>：<code>`timescale</code> 是按编译文件顺序生效的编译指令！如果文件 A 写了 <code>1ns/1ps</code>，紧接着编译的文件 B 没写 <code>`timescale</code>，文件 B 会继承文件 A 的设置；若文件 C 改成了 <code>10ns/1ns</code>，整个仿真的全局精度取所有文件中<b>最细的精度</b>（会拖慢仿真速度），而漏写 timescale 的文件延时可能会莫名放大 10 倍！",
+      "<b>SV 现代替代</b>：推荐在 module/package 内部用 <code>timeunit 1ns; timeprecision 1ps;</code>，作用域仅限当前模块，彻底消除编译顺序依赖。"
+    ],
+    "followup": "时间精度设得越细（比如 1fs）越好吗？（答：不好！仿真器内部所有延时都以全局最细精度为最小刻度，设成 1fs 会显著拖慢仿真运行速度并增大波形文件体积。）"
+  }
+]

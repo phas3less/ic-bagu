@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="IC验证八股" />
+<title>数字IC验证实习 · 随手刷八股</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --surface-2: #f0f3f9;
+    --text: #1a202c;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --p0-bg: #fef2f2;
+    --p0-text: #dc2626;
+    --p1-bg: #fefce8;
+    --p1-text: #ca8a04;
+    --green: #16a34a;
+    --green-soft: #f0fdf4;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --code-bg: #1e293b;
+    --code-text: #e2e8f0;
+    --inline-code-bg: #e2e8f0;
+    --inline-code-text: #0f172a;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --radius: 16px;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273449;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --primary: #60a5fa;
+    --primary-soft: #1e3a5f;
+    --p0-bg: #451a1a;
+    --p0-text: #fca5a5;
+    --p1-bg: #423310;
+    --p1-text: #fde047;
+    --green: #4ade80;
+    --green-soft: #143322;
+    --amber: #fbbf24;
+    --amber-soft: #3b2a10;
+    --red: #f87171;
+    --red-soft: #3f1818;
+    --code-bg: #0b1120;
+    --code-text: #e2e8f0;
+    --inline-code-bg: #334155;
+    --inline-code-text: #f8fafc;
+    --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    touch-action: manipulation;
+    min-height: 100dvh;
+  }
+
+  .app {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 12px 14px calc(108px + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 17px;
+  }
+
+  .brand-badge {
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+  }
+
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .stats-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .stats-row strong { color: var(--text); }
+
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .progress-mastered { background: var(--green); transition: width 0.3s; }
+  .progress-fuzzy { background: var(--amber); transition: width 0.3s; }
+  .progress-hard { background: var(--red); transition: width 0.3s; }
+
+  .chip-scroll {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .chip-scroll::-webkit-scrollbar { display: none; }
+
+  .chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .subfilter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .subfilter-left {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .select-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    outline: none;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 18px 20px;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .badge-mod { background: var(--primary-soft); color: var(--primary); }
+  .badge-p0 { background: var(--p0-bg); color: var(--p0-text); }
+  .badge-p1 { background: var(--p1-bg); color: var(--p1-text); }
+  .badge-id { background: var(--surface-2); color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .badge-status-mastered { background: var(--green-soft); color: var(--green); }
+  .badge-status-fuzzy { background: var(--amber-soft); color: var(--amber); }
+  .badge-status-hard { background: var(--red-soft); color: var(--red); }
+
+  .star-btn {
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 2px 6px;
+    line-height: 1;
+    color: var(--text-muted);
+  }
+  .star-btn.starred { color: #f59e0b; }
+
+  .q-title {
+    font-size: 18.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin: 0 0 12px;
+    letter-spacing: 0.01em;
+  }
+
+  pre.code-block {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-x: auto;
+    margin: 8px 0 12px;
+    white-space: pre;
+  }
+
+  code {
+    background: var(--inline-code-bg);
+    color: var(--inline-code-text);
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+  }
+
+  pre.code-block code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+  }
+
+  .tap-hint {
+    margin-top: auto;
+    padding-top: 24px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .answer-box {
+    margin-top: 10px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--border);
+    animation: fadeIn 0.18s ease-out;
+    cursor: auto;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .summary-box {
+    background: var(--primary-soft);
+    border-left: 3.5px solid var(--primary);
+    padding: 10px 12px;
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 12px;
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  .summary-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .points-list {
+    margin: 0 0 14px;
+    padding-left: 18px;
+    font-size: 14.2px;
+  }
+
+  .points-list li {
+    margin-bottom: 7px;
+  }
+
+  .followup-box {
+    background: var(--amber-soft);
+    border: 1px solid rgba(217, 119, 6, 0.25);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+
+  .followup-title {
+    font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 3px;
+    font-size: 12.5px;
+  }
+
+  .card-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .nav-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    z-index: 50;
+  }
+
+  .bottom-inner {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    gap: 8px;
+  }
+
+  .dock-btn {
+    flex: 1;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 0.1s;
+  }
+  .dock-btn:active { transform: scale(0.97); }
+  .dock-btn small { font-size: 11px; font-weight: 500; opacity: 0.85; }
+
+  .btn-reveal { background: var(--primary); color: #fff; }
+  .btn-hard { background: var(--red-soft); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.25); }
+  .btn-fuzzy { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(217, 119, 6, 0.25); }
+  .btn-mastered { background: var(--green-soft); color: var(--green); border: 1px solid rgba(22, 163, 74, 0.25); }
+
+  .search-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14.5px;
+    margin-bottom: 10px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--primary); }
+
+  .list-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+
+  .list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .list-title {
+    font-size: 14.8px;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+
+  .list-body {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 13.8px;
+  }
+
+  .empty-state {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 86dvh;
+    overflow-y: auto;
+    padding: 18px;
+  }
+
+  .modal h3 { margin: 0 0 12px; font-size: 17px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12.5px; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .form-group textarea { min-height: 70px; resize: vertical; }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .kbd-hint {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 10px;
+  }
+  @media (max-width: 640px) {
+    .kbd-hint { display: none; }
+    .q-title { font-size: 17.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span>数字IC验证八股</span>
+      <span class="brand-badge" id="totalCountBadge">0 题</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn active" id="modeFlashBtn" onclick="setViewMode('flash')">闪卡</button>
+      <button class="icon-btn" id="modeListBtn" onclick="setViewMode('list')">题单</button>
+      <button class="icon-btn" onclick="openAddModal()" title="新增题目">＋加题</button>
+      <button class="icon-btn" onclick="openDataModal()" title="备份与设置">⚙️</button>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="深色/浅色切换">🌙</button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stats-row">
+      <span>已掌握 <strong id="statMastered">0</strong> / <span id="statTotal">0</span></span>
+      <span>待复习 <strong id="statDue" style="color:var(--red)">0</strong></span>
+      <span>今日已刷 <strong id="statToday" style="color:var(--primary)">0</strong></span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-mastered" id="barMastered" style="width:0%"></div>
+      <div class="progress-fuzzy" id="barFuzzy" style="width:0%"></div>
+      <div class="progress-hard" id="barHard" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="chip-scroll" id="moduleChips"></div>
+
+  <div class="subfilter-row">
+    <div class="subfilter-left">
+      <select class="select-pill" id="priorityFilter" onchange="applyFilters()">
+        <option value="ALL">全部优先级</option>
+        <option value="P0">仅 P0 必考</option>
+        <option value="P1">仅 P1 高频</option>
+      </select>
+      <select class="select-pill" id="statusFilter" onchange="applyFilters()">
+        <option value="ALL">全部状态</option>
+        <option value="DUE">到期需复习</option>
+        <option value="UNMASTERED">未掌握(新题+错题+模糊)</option>
+        <option value="HARD">错题/重刷</option>
+        <option value="NEW">仅未刷过</option>
+        <option value="STAR">⭐ 已收藏</option>
+      </select>
+    </div>
+    <button class="icon-btn" id="shuffleBtn" onclick="toggleShuffle()">🔀 顺序</button>
+  </div>
+
+  <div id="flashView"></div>
+  <div id="listView" style="display:none">
+    <input class="search-input" id="listSearchInput" placeholder="🔍 搜索关键词（如 FIFO、objection、AXI、clocking、setup）..." oninput="onSearchInput(this.value)" />
+    <div id="listResults"></div>
+  </div>
+</div>
+
+<div class="bottom-dock" id="bottomDock">
+  <div class="bottom-inner" id="dockInner"></div>
+</div>
+
+<div class="modal-backdrop" id="addModal" onclick="if(event.target===this) closeModal('addModal')">
+  <div class="modal">
+    <h3>➕ 添加自定义八股题</h3>
+    <div class="form-group">
+      <label>所属模块</label>
+      <select id="newMod">
+        <option value="SV">SystemVerilog</option>
+        <option value="UVM">UVM 方法学</option>
+        <option value="DIGITAL">数电 &amp; Verilog</option>
+        <option value="BUS">APB / AXI 总线</option>
+        <option value="EDA">Linux / 脚本 / EDA</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>优先级</label>
+      <select id="newPri">
+        <option value="P0">P0 必考</option>
+        <option value="P1">P1 高频</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>题目（正面）</label>
+      <input id="newTitle" placeholder="例如：UVM 中 raise_objection 为什么不能放在每次发包里？" />
+    </div>
+    <div class="form-group">
+      <label>核心一句话结论</label>
+      <input id="newSummary" placeholder="面试开口第一句的核心总结" />
+    </div>
+    <div class="form-group">
+      <label>详细要点（每行一条）</label>
+      <textarea id="newPoints" placeholder="要点1&#10;要点2&#10;要点3"></textarea>
+    </div>
+    <div class="form-group">
+      <label>面试官常见追问（选填）</label>
+      <input id="newFollowup" placeholder="追问及思路提示" />
+    </div>
+    <div class="modal-actions">
+      <button class="icon-btn" onclick="closeModal('addModal')">取消</button>
+      <button class="icon-btn active" onclick="saveCustomQuestion()">保存题目</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="dataModal" onclick="if(event.target===this) closeModal('dataModal')">
+  <div class="modal">
+    <h3>⚙️ 进度备份与使用说明</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:0">
+      你的刷题记录、收藏和自定义题目都保存在当前浏览器的本地存储（localStorage）中。换设备或清理缓存前建议导出一份备份。
+    </p>
+    <div class="modal-actions" style="justify-content:flex-start;margin-bottom:14px">
+      <button class="icon-btn active" onclick="exportProgress()">📤 导出进度 JSON</button>
+      <button class="icon-btn" onclick="document.getElementById('importFile').click()">📥 导入进度 JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importProgress(event)" />
+      <button class="icon-btn" style="color:var(--red)" onclick="resetProgress()">🗑 重置进度</button>
+    </div>
+    <div style="font-size:12.5px;color:var(--text-muted);background:var(--surface-2);padding:10px 12px;border-radius:10px">
+      <strong>📱 iPhone 随手刷小技巧：</strong><br/>
+      把本 HTML 文件传到免费的 GitHub Pages（或直接放手机里用浏览器打开），在 Safari 中点击底部「分享 → 添加到主屏幕」，就能像原生 App 一样随手点开刷题！
+    </div>
+    <div class="modal-actions">
+      <button class="icon-btn" onclick="closeModal('dataModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BUILTIN_QUESTIONS = [{"id":"SV-01","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"logic、reg、wire、bit 四种数据类型有什么区别？","code":"","summary":"logic/reg/wire 是四态（0/1/X/Z），bit 是二态（0/1）；logic 是 SV 对 reg 的增强，既可用于过程块也可用于连续赋值，但不能多驱动。","points":["\u003cb\u003e四态 vs 二态\u003c/b\u003e：\u003ccode\u003elogic\u003c/code\u003e/\u003ccode\u003ereg\u003c/code\u003e/\u003ccode\u003ewire\u003c/code\u003e 为四态（默认 \u003ccode\u003eX\u003c/code\u003e），\u003ccode\u003ebit\u003c/code\u003e/\u003ccode\u003eint\u003c/code\u003e 为二态（默认 \u003ccode\u003e0\u003c/code\u003e，仿真更快但会掩盖 X 态）。","\u003cb\u003elogic 优势与限制\u003c/b\u003e：几乎可替代 \u003ccode\u003ereg\u003c/code\u003e 和单驱动的 \u003ccode\u003ewire\u003c/code\u003e，但不允许多个驱动源；双向端口（\u003ccode\u003einout\u003c/code\u003e）或总线多驱动必须用 \u003ccode\u003ewire\u003c/code\u003e。","\u003cb\u003e验证习惯\u003c/b\u003e：连接 DUT 的信号用 \u003ccode\u003elogic\u003c/code\u003e（保留 X 态检测），验证平台内部循环变量/激励数据用 \u003ccode\u003eint\u003c/code\u003e/\u003ccode\u003ebit\u003c/code\u003e。"],"followup":"DUT 输出 X 态接到 Testbench 的 bit 变量上会发生什么？（答：X/Z 会被隐式转为 0，可能漏掉未初始化或复位异常的 Bug。）"},{"id":"SV-02","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"SV 中常见的有符号和无符号类型有哪些？混用运算有什么坑？","code":"","summary":"byte/shortint/int/longint/integer 默认有符号，bit/logic/reg 默认无符号；有符号与无符号混用时，表达式会统一按无符号计算。","points":["\u003cb\u003e常见默认符号性\u003c/b\u003e：\u003ccode\u003eint\u003c/code\u003e（32位二态）、\u003ccode\u003einteger\u003c/code\u003e（32位四态）、\u003ccode\u003ebyte\u003c/code\u003e（8位二态）默认 \u003cb\u003esigned\u003c/b\u003e；\u003ccode\u003ebit\u003c/code\u003e/\u003ccode\u003elogic\u003c/code\u003e/\u003ccode\u003ereg\u003c/code\u003e 默认 \u003cb\u003eunsigned\u003c/b\u003e。","\u003cb\u003e混用陷阱\u003c/b\u003e：只要表达式中有一个操作数是无符号的，整个表达式按无符号运算，负数（如 \u003ccode\u003e-1\u003c/code\u003e）会变成极大正数导致比较结果反转。","\u003cb\u003e规避方法\u003c/b\u003e：声明时显式写 \u003ccode\u003eint unsigned\u003c/code\u003e，或用 \u003ccode\u003e$signed()\u003c/code\u003e / \u003ccode\u003e$unsigned()\u003c/code\u003e 统一转换后再比较。"],"followup":"byte 类型在随机化或做包长变量时容易出什么问题？（答：byte 范围是 -128~127，不加 unsigned 会随机出负数！）"},{"id":"SV-03","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"合并数组（Packed Array）和非合并数组（Unpacked Array）有什么区别？","code":"bit [3:0][7:0] packed_arr;   // 合并数组\nbit [7:0]      unpacked_arr [4]; // 非合并数组","summary":"合并数组维度写在变量名左边，在内存中连续按位存储，可整体赋值/运算；非合并数组维度写在右边，元素按字独立存储，不能直接整体做算术运算。","points":["\u003cb\u003e内存布局\u003c/b\u003e：合并数组是连续的比特流，可直接当作一个大整数进行切片、整体赋值、位运算或比较；非合并数组每个元素通常占用 32bit 对齐空间，内存不保证按 bit 连续。","\u003cb\u003e元素类型限制\u003c/b\u003e：合并数组只能由单比特类型（\u003ccode\u003ebit\u003c/code\u003e/\u003ccode\u003elogic\u003c/code\u003e/\u003ccode\u003ereg\u003c/code\u003e）或其它合并类型构成；非合并数组可存放任意类型（包括类句柄、字符串等）。","\u003cb\u003e赋值与转换\u003c/b\u003e：两者之间不能直接整体互赋，需用流操作符 \u003ccode\u003e{\u003e\u003e{}}\u003c/code\u003e 或循环逐元素转换。"],"followup":"如何用流操作符把一个 byte 数组打包成一个 32bit 数据？（答：\u003ccode\u003edata32 = {\u003e\u003e{byte_arr}};\u003c/code\u003e，\u003ccode\u003e\u003e\u003e\u003c/code\u003e 表示从左到右按大端流式打包。）"},{"id":"SV-04","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"定宽数组、动态数组、队列、关联数组的区别及各自在验证中的典型用途？","code":"","summary":"定宽编译期定长；动态数组运行期 new[] 分配连续内存；队列支持两端高效增删；关联数组类似哈希表，适合稀疏大容量索引。","points":["\u003cb\u003e定宽数组\u003c/b\u003e：编译时确定大小（\u003ccode\u003eint a[4]\u003c/code\u003e），适合固定通道数或固定寄存器组。","\u003cb\u003e动态数组\u003c/b\u003e：运行时 \u003ccode\u003enew[N]\u003c/code\u003e 分配（\u003ccode\u003eint d[]\u003c/code\u003e），适合长度可变但分配后很少中途插入删除的数据块（如一帧 payload）。","\u003cb\u003e队列（Queue）\u003c/b\u003e：声明为 \u003ccode\u003eint q[$]\u003c/code\u003e，支持 \u003ccode\u003epush_back\u003c/code\u003e/\u003ccode\u003epop_front\u003c/code\u003e/\u003ccode\u003einsert\u003c/code\u003e/\u003ccode\u003edelete\u003c/code\u003e，验证中用于 \u003cb\u003eScoreboard 缓存期望数据包\u003c/b\u003e。","\u003cb\u003e关联数组\u003c/b\u003e：声明为 \u003ccode\u003eint mem[bit[31:0]]\u003c/code\u003e，只为实际写入的 key 分配内存，验证中用于 \u003cb\u003e大容量稀疏 Memory 模型\u003c/b\u003e 或按 ID 追踪乱序事务。"],"followup":"关联数组遍历时用什么方法？（答：用 \u003ccode\u003efirst()\u003c/code\u003e/\u003ccode\u003enext()\u003c/code\u003e 或直接 \u003ccode\u003eforeach(mem[key])\u003c/code\u003e，查找是否存在用 \u003ccode\u003eexists(key)\u003c/code\u003e。）"},{"id":"SV-05","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"队列（Queue）和动态数组（Dynamic Array）在操作上有哪些关键区别？","code":"","summary":"动态数组扩容需要重新 new[N](old) 并拷贝整块内存，不支持直接增删单元素；队列无需 new，天然支持头尾 O(1) 增删及任意位置插入删除。","points":["\u003cb\u003e初始化与扩容\u003c/b\u003e：动态数组必须先 \u003ccode\u003earr = new[n]\u003c/code\u003e，扩容需 \u003ccode\u003earr = new[n+1](arr)\u003c/code\u003e；队列声明即为空队列，直接 \u003ccode\u003epush_back\u003c/code\u003e 即可。","\u003cb\u003e增删效率\u003c/b\u003e：队列内部类似链表+数组混合实现，两端 \u003ccode\u003epush_front/pop_front/push_back/pop_back\u003c/code\u003e 极快，适合做 FIFO/栈。","\u003cb\u003e常见写法坑\u003c/b\u003e：队列赋值不要写 \u003ccode\u003enew[]\u003c/code\u003e，拼接用 \u003ccode\u003eq = {q, item}\u003c/code\u003e 或直接调方法，清空用 \u003ccode\u003eq.delete()\u003c/code\u003e 或 \u003ccode\u003eq = {}\u003c/code\u003e。"],"followup":"如何用队列的定位方法在 Scoreboard 中找出匹配某个 ID 的包？（答：用 \u003ccode\u003eq.find_first_index(x) with (x.id == target_id)\u003c/code\u003e 找到索引再 \u003ccode\u003edelete(idx)\u003c/code\u003e。）"},{"id":"SV-06","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"typedef、enum、struct 在验证中怎么配合使用？enum 有什么注意事项？","code":"","summary":"typedef 定义自定义类型提高复用性；enum 用于状态/命令可读性（调试波形直接显示名字）；struct 用于打包复合数据字段。","points":["\u003cb\u003eenum 默认类型\u003c/b\u003e：默认基类型是 32 位 \u003ccode\u003eint\u003c/code\u003e（二态，默认初始值为 0），若做 RTL 状态机建议显式指定基类型如 \u003ccode\u003etypedef enum logic [1:0] {IDLE, RUN} state_e;\u003c/code\u003e。","\u003cb\u003eenum 类型安全\u003c/b\u003e：不能直接把普通整型隐式赋给枚举变量，必须用 \u003ccode\u003e$cast(e_var, int_val)\u003c/code\u003e 做合法性检查转换。","\u003cb\u003estruct packed vs unpacked\u003c/b\u003e：\u003ccode\u003estruct packed\u003c/code\u003e 所有成员必须是合并类型，可整体当作位向量参与总线传输和覆盖率采样。"],"followup":"枚举类型如何遍历所有枚举值？（答：用内建方法 \u003ccode\u003ee = e.first();\u003c/code\u003e 配合 \u003ccode\u003edo ... e = e.next(); while (e != e.first());\u003c/code\u003e。）"},{"id":"SV-07","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"SV 中 task 和 function 的区别是什么？SV 相比 Verilog 放宽了哪些限制？","code":"","summary":"核心区别仍是：task 可以消耗仿真时间（#/@/wait），function 不能消耗时间；function 可以有返回值，task 没有返回值。","points":["\u003cb\u003e时间消耗\u003c/b\u003e：\u003ccode\u003etask\u003c/code\u003e 可调用 \u003ccode\u003etask\u003c/code\u003e 和 \u003ccode\u003efunction\u003c/code\u003e；\u003ccode\u003efunction\u003c/code\u003e 不能包含阻塞延时，通常不能调用 \u003ccode\u003etask\u003c/code\u003e（但 SV 允许在 function 中用 \u003ccode\u003efork...join_none\u003c/code\u003e 启动不阻塞的 task）。","\u003cb\u003eSV 新增特性\u003c/b\u003e：\u003ccode\u003efunction\u003c/code\u003e 可以声明为 \u003ccode\u003evoid\u003c/code\u003e（无返回值），也可以带 \u003ccode\u003eoutput/inout/ref\u003c/code\u003e 参数；\u003ccode\u003etask\u003c/code\u003e 也可提前用 \u003ccode\u003ereturn\u003c/code\u003e 返回。","\u003cb\u003e实战原则\u003c/b\u003e：纯计算、建组件、连端口用 \u003ccode\u003efunction\u003c/code\u003e（如 UVM 的 \u003ccode\u003ebuild_phase\u003c/code\u003e）；驱动信号、等时钟、收发包用 \u003ccode\u003etask\u003c/code\u003e（如 \u003ccode\u003erun_phase\u003c/code\u003e）。"],"followup":"在 function 里调用 fork...join_none 启动一个消耗时间的 task，会报错吗？（答：不会，因为 join_none 立即返回，function 本身不消耗时间。）"},{"id":"SV-08","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"static 和 automatic 存储期有什么区别？for 循环里用 fork...join_none 会出什么坑？","code":"for (int i = 0; i \u003c 4; i++) begin\n  fork\n    automatic int idx = i;\n    drive_ch(idx);\n  join_none\nend","summary":"static 变量所有调用共享同一份内存，automatic 每次进入作用域分配独立副本；for 循环配合 fork...join_none 若不拷贝循环变量，所有线程看到的都是循环结束后的最终值。","points":["\u003cb\u003e默认存储期\u003c/b\u003e：\u003ccode\u003emodule\u003c/code\u003e/\u003ccode\u003eprogram\u003c/code\u003e 中的任务函数默认 \u003ccode\u003estatic\u003c/code\u003e；\u003ccode\u003eclass\u003c/code\u003e 中的方法默认 \u003ccode\u003eautomatic\u003c/code\u003e。","\u003cb\u003e经典大坑\u003c/b\u003e：\u003ccode\u003efork...join_none\u003c/code\u003e 不会立刻执行内部语句，而是等父线程阻塞/退出时子线程才开始运行；此时 \u003ccode\u003efor\u003c/code\u003e 循环已跑完，若直接用 \u003ccode\u003ei\u003c/code\u003e，4 个线程打印的全是 \u003ccode\u003e4\u003c/code\u003e。","\u003cb\u003e正确写法\u003c/b\u003e：在 \u003ccode\u003efork\u003c/code\u003e 内部最前面声明 \u003ccode\u003eautomatic int idx = i;\u003c/code\u003e，把每次迭代的值立即锁定到独立副本中。"],"followup":"如果在 class 的方法里写上面的 for + fork...join_none，还需要加 automatic int idx = i 吗？（答：依然需要！因为 class 方法是 automatic，但同一个 for 循环里的 i 是所有子线程共享的同一个局部变量。）"},{"id":"SV-09","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"任务/函数参数传递中 input、output、inout 和 ref（const ref）有什么区别？","code":"","summary":"input/output/inout 都是值拷贝（进入/退出时复制），ref 是引用传递（传指针，零拷贝且实时可见变化），const ref 则只读防误改。","points":["\u003cb\u003e值传递开销\u003c/b\u003e：传递大数组或大结构体时，\u003ccode\u003einput\u003c/code\u003e 会完整拷贝一份，性能差；用 \u003ccode\u003eref\u003c/code\u003e 只传地址，效率高。","\u003cb\u003e实时性差异\u003c/b\u003e：在耗时 \u003ccode\u003etask\u003c/code\u003e 中，\u003ccode\u003einput\u003c/code\u003e 只在调用瞬间采样一次，而 \u003ccode\u003eref\u003c/code\u003e 参数在 task 执行期间若外部变化，内部能实时感知。","\u003cb\u003e使用限制\u003c/b\u003e：带 \u003ccode\u003eref\u003c/code\u003e 参数的 task/function 必须是 \u003ccode\u003eautomatic\u003c/code\u003e 的；为了防止函数内部不小心改坏外部大数组，常写成 \u003ccode\u003econst ref\u003c/code\u003e。"],"followup":"把一个类对象的句柄作为 input 传进函数，函数里修改对象成员变量，外部会跟着变吗？（答：会！因为值拷贝的是“句柄/地址”，内外指向堆上的同一个对象；但如果在函数里给句柄重新 new，外部句柄不会变。）"},{"id":"SV-10","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"面向对象编程（OOP）的三大特性在 SystemVerilog 中是如何体现的？","code":"","summary":"封装（class + local/protected）、继承（extends + super）、多态（父类句柄指向子类对象 + virtual 虚方法）。","points":["\u003cb\u003e封装\u003c/b\u003e：把数据成员和操作方法打包在 \u003ccode\u003eclass\u003c/code\u003e 内，通过 \u003ccode\u003elocal\u003c/code\u003e（仅本类可见）和 \u003ccode\u003eprotected\u003c/code\u003e（本类及子类可见）隐藏内部实现细节。","\u003cb\u003e继承\u003c/b\u003e：通过 \u003ccode\u003eclass Child extends Parent\u003c/code\u003e 复用并扩展父类属性与方法，用 \u003ccode\u003esuper.xxx()\u003c/code\u003e 调用父类实现。","\u003cb\u003e多态\u003c/b\u003e：用\u003cb\u003e父类句柄指向子类对象\u003c/b\u003e，调用 \u003ccode\u003evirtual\u003c/code\u003e 方法时，在运行时动态绑定到子类重写的方法（这是 UVM Factory Override 能生效的根本基石）。"],"followup":"SV 支持多继承吗？（答：不支持类的多继承，但 IEEE 1800-2012 引入了 \u003ccode\u003einterface class\u003c/code\u003e + \u003ccode\u003eimplements\u003c/code\u003e 来实现类似 Java 接口的多重实现。）"},{"id":"SV-11","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"SV 中 virtual 方法（虚函数）的作用是什么？不加 virtual 会怎样？","code":"","summary":"加 virtual 实现动态绑定（按对象实际类型调用方法）；不加 virtual 是静态绑定（按句柄声明类型调用方法），多态失效。","points":["\u003cb\u003e动态绑定\u003c/b\u003e：当父类句柄 \u003ccode\u003eBase b = new Derived();\u003c/code\u003e 调用 \u003ccode\u003eb.print()\u003c/code\u003e 时，若 \u003ccode\u003eprint()\u003c/code\u003e 声明了 \u003ccode\u003evirtual\u003c/code\u003e，会执行 \u003ccode\u003eDerived\u003c/code\u003e 类的 \u003ccode\u003eprint()\u003c/code\u003e。","\u003cb\u003e静态绑定（不加 virtual）\u003c/b\u003e：编译器只看句柄 \u003ccode\u003eb\u003c/code\u003e 的类型是 \u003ccode\u003eBase\u003c/code\u003e，直接调用 \u003ccode\u003eBase::print()\u003c/code\u003e，即使指向的是子类对象。","\u003cb\u003e传递性\u003c/b\u003e：只要基类方法加了 \u003ccode\u003evirtual\u003c/code\u003e，所有派生类重写该方法时自动具备虚特性（但工程上建议子类也显式写上 \u003ccode\u003evirtual\u003c/code\u003e 提高可读性）。"],"followup":"构造函数 new() 可以声明为 virtual 吗？（答：不可以。构造函数执行时对象尚未完全构造，无法进行虚表动态分派；UVM 靠 Factory 的 create() 间接实现“虚构造”。）"},{"id":"SV-12","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"句柄赋值、浅拷贝和深拷贝有什么区别？如何实现深拷贝？","code":"tr2 = tr1;       // 句柄赋值\ntr2 = new tr1;   // 浅拷贝\ntr2.copy(tr1);   // 深拷贝","summary":"句柄赋值共享同一对象；浅拷贝复制本层成员但子对象仍共享同一句柄；深拷贝递归新建所有子对象，彻底隔离内存。","points":["\u003cb\u003e句柄赋值（tr2 = tr1）\u003c/b\u003e：不创建新对象，两个句柄指向同一块内存，改 \u003ccode\u003etr2\u003c/code\u003e 等于改 \u003ccode\u003etr1\u003c/code\u003e。","\u003cb\u003e浅拷贝（tr2 = new tr1）\u003c/b\u003e：新建一个顶层对象并拷贝基础变量（int/bit等），但如果类里包含另一个类对象的句柄，只拷贝句柄地址，不新建子对象。","\u003cb\u003e深拷贝\u003c/b\u003e：自定义 \u003ccode\u003ecopy()\u003c/code\u003e / \u003ccode\u003eclone()\u003c/code\u003e 方法，对所有成员逐一赋值，遇到子对象句柄时递归调用子对象的深拷贝。"],"followup":"Monitor 采到一个 transaction 发给 Scoreboard，为什么要 clone 一份再发？（答：防止 Monitor 复用同一个句柄并在下一拍改写数据，污染已经放进 Scoreboard 队列里的旧包。）"},{"id":"SV-13","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"this、super 和 $cast 分别有什么作用？$cast 什么时候会失败？","code":"","summary":"this 指向当前对象解决同名冲突；super 访问父类成员/方法；$cast 用于父类句柄向子类句柄的安全向下转型（downcast）。","points":["\u003cb\u003ethis\u003c/b\u003e：当形参与类成员变量同名时（如 \u003ccode\u003ethis.addr = addr;\u003c/code\u003e），明确指代当前对象成员。","\u003cb\u003esuper\u003c/b\u003e：子类重写父类方法或构造时，通过 \u003ccode\u003esuper.new()\u003c/code\u003e、\u003ccode\u003esuper.display()\u003c/code\u003e 复用父类逻辑（注意 \u003ccode\u003esuper.new()\u003c/code\u003e 必须是子类 \u003ccode\u003enew()\u003c/code\u003e 的第一条语句）。","\u003cb\u003e$cast 向下转型\u003c/b\u003e：子类赋给父类可直接赋（向上转型）；父类句柄赋给子类句柄必须用 \u003ccode\u003e$cast(child_h, parent_h)\u003c/code\u003e。只有当 \u003ccode\u003eparent_h\u003c/code\u003e 实际指向的就是该子类（或其派生类）对象时才成功，否则返回 0（函数形式）或运行时报错（任务形式）。"],"followup":"$cast 做任务调用和做函数调用有什么区别？（答：任务调用 \u003ccode\u003e$cast(c, p);\u003c/code\u003e 失败直接报仿真错误；函数调用 \u003ccode\u003eif(!$cast(c, p)) ...\u003c/code\u003e 失败返回 0，可由用户自定义报错处理。）"},{"id":"SV-14","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"类中的 static 成员变量和 static 方法有什么特点？","code":"","summary":"static 成员属于整个类而非某个实例，所有对象共享同一份且不需 new 即可通过 类名:: 访问；static 方法只能访问 static 变量。","points":["\u003cb\u003e共享计数\u003c/b\u003e：常用于统计该类一共创建了多少个实例（如 \u003ccode\u003estatic int count = 0;\u003c/code\u003e 在 \u003ccode\u003enew()\u003c/code\u003e 中自增），或实现单例模式（如 \u003ccode\u003euvm_root::get()\u003c/code\u003e）。","\u003cb\u003e无需实例化\u003c/b\u003e：通过作用域操作符 \u003ccode\u003eMyClass::static_var\u003c/code\u003e 或 \u003ccode\u003eMyClass::static_func()\u003c/code\u003e 直接访问。","\u003cb\u003e限制\u003c/b\u003e：\u003ccode\u003estatic\u003c/code\u003e 方法里没有 \u003ccode\u003ethis\u003c/code\u003e 指针，不能访问普通非静态成员变量，也不能声明为 \u003ccode\u003evirtual\u003c/code\u003e。"],"followup":"为什么 UVM 的 uvm_config_db::set/get 可以直接用双冒号调用而不需要先 new？（答：因为 set 和 get 都是参数化类 uvm_config_db 里的 static 方法。）"},{"id":"SV-15","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"什么是抽象类（virtual class）和纯虚方法（pure virtual）？有什么应用场景？","code":"","summary":"virtual class 不能直接实例化（new），只能被继承；pure virtual 方法只定义接口原型不写实现，强制子类必须实现。","points":["\u003cb\u003e统一规范/契约\u003c/b\u003e：在搭建通用验证组件（如基类 Driver/Monitor/Packet）时，定义统一的调用接口，把具体协议实现留给各项目的子类。","\u003cb\u003e纯虚方法限制\u003c/b\u003e：\u003ccode\u003epure virtual\u003c/code\u003e 只能出现在 \u003ccode\u003evirtual class\u003c/code\u003e 中；若非抽象子类没有实现父类全部纯虚方法，编译直接报错。","\u003cb\u003e典型案例\u003c/b\u003e：UVM 中的 \u003ccode\u003euvm_component\u003c/code\u003e、\u003ccode\u003euvm_object\u003c/code\u003e、\u003ccode\u003euvm_reg_adapter\u003c/code\u003e 都是 \u003ccode\u003evirtual class\u003c/code\u003e。"],"followup":"virtual class 里可以包含带具体实现的普通方法吗？（答：可以，抽象类里可以既有纯虚方法，也有已经实现好的公共方法。）"},{"id":"SV-16","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"参数化类（Parameterized Class）有什么用？使用中有什么容易踩的坑？","code":"class my_fifo #(type T = int, int DEPTH = 16);\n  T mem[$:DEPTH-1];\nendclass","summary":"类似 C++ 模板，把数据类型或位宽参数化以提高代码复用率；最大坑是不同参数特化出来的类被视为完全不同的类型，互不兼容。","points":["\u003cb\u003e复用性\u003c/b\u003e：一套 \u003ccode\u003euvm_driver #(REQ, RSP)\u003c/code\u003e 或 \u003ccode\u003euvm_tlm_analysis_fifo #(T)\u003c/code\u003e 代码即可适配任意 transaction 类型。","\u003cb\u003e类型不兼容\u003c/b\u003e：\u003ccode\u003emy_fifo #(int)\u003c/code\u003e 和 \u003ccode\u003emy_fifo #(bit[31:0])\u003c/code\u003e 是两个独立类型，句柄不能互赋，各自的 \u003ccode\u003estatic\u003c/code\u003e 成员也是独立的。","\u003cb\u003etypedef 习惯\u003c/b\u003e：工程上常用 \u003ccode\u003etypedef my_fifo #(my_pkt) pkt_fifo_t;\u003c/code\u003e 起别名，避免到处重复写冗长参数。"],"followup":"UVM 中注册参数化类用的是什么宏？（答：\u003ccode\u003euvm_component_param_utils\u003c/code\u003e / \u003ccode\u003euvm_object_param_utils\u003c/code\u003e，且不能通过字符串名 override，必须按类型 override。）"},{"id":"SV-17","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"fork...join、fork...join_any、fork...join_none 三种并发结构有什么区别？","code":"","summary":"三者都会并行启动内部所有子线程，区别在于父线程何时继续往下执行：join 等全部结束，join_any 等任意一个结束，join_none 立即继续不等待。","points":["\u003cb\u003efork...join\u003c/b\u003e：阻塞父线程，直到内部\u003cb\u003e所有\u003c/b\u003e子线程都执行完毕才继续。","\u003cb\u003efork...join_any\u003c/b\u003e：阻塞父线程，只要有\u003cb\u003e任意一个\u003c/b\u003e子线程结束就继续往下走，其余子线程仍在后台运行（常用于做“正常结束 vs 超时监控”竞争）。","\u003cb\u003efork...join_none\u003c/b\u003e：\u003cb\u003e不阻塞\u003c/b\u003e父线程，父线程立即往下执行；子线程等父线程遇到阻塞语句或结束时才开始调度。"],"followup":"用 fork...join_any 写超时检测时，正常完成后如何关掉还在后台跑的超时定时器？（答：紧跟在 join_any 后配合 \u003ccode\u003edisable fork;\u003c/code\u003e，且外面最好再套一层 \u003ccode\u003efork...join\u003c/code\u003e 隔离作用域！）"},{"id":"SV-18","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"wait fork 和 disable fork 的作用是什么？使用 disable fork 怎么避免误杀其他线程？","code":"fork begin // 隔离层\n  fork\n    task_work();\n    #1000ns $error(\"Timeout\");\n  join_any\n  disable fork;\nend join","summary":"wait fork 等待当前线程派生的所有活跃子线程结束；disable fork 杀死当前线程派生的所有活跃子线程，必须套一层保护 fork 防止误杀更早启动的兄弟线程。","points":["\u003cb\u003e误杀原因\u003c/b\u003e：\u003ccode\u003edisable fork\u003c/code\u003e 杀掉的是\u003cb\u003e当前父进程名下所有的活跃子线程\u003c/b\u003e，而不仅仅是最靠近的那个 \u003ccode\u003efork...join_any\u003c/code\u003e 里的线程。","\u003cb\u003e标准防误杀套路\u003c/b\u003e：把 \u003ccode\u003efork...join_any\u003c/code\u003e 和 \u003ccode\u003edisable fork\u003c/code\u003e 整体包在一个 \u003ccode\u003efork begin ... end join\u003c/code\u003e 里，这样 \u003ccode\u003edisable fork\u003c/code\u003e 只作用于该隔离块内的子线程。","\u003cb\u003e更精准控制\u003c/b\u003e：也可以给特定线程命名 \u003ccode\u003efork : blk_name ... join_none\u003c/code\u003e 然后 \u003ccode\u003edisable blk_name;\u003c/code\u003e，或用 \u003ccode\u003eprocess\u003c/code\u003e 类句柄精准 \u003ccode\u003ekill()\u003c/code\u003e。"],"followup":"如果 disable 了一个带名块（named block），但该块被同一个 task 的多个实例并行调用，会发生什么？（答：\u003ccode\u003edisable blk_name\u003c/code\u003e 会把所有实例里的该命名块全部杀掉，因此多线程复用时应优先用隔离 \u003ccode\u003edisable fork\u003c/code\u003e 或 \u003ccode\u003eprocess::kill()\u003c/code\u003e。）"},{"id":"SV-19","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"进程间通信的 event、semaphore、mailbox 有什么区别？各自适用什么场景？","code":"","summary":"event 用于纯同步通知（无数据）；semaphore 是信号量用于互斥锁/共享资源数量管控；mailbox 是线程安全的消息队列用于传数据。","points":["\u003cb\u003eevent（事件）\u003c/b\u003e：单向信号触发（\u003ccode\u003e-\u003e e\u003c/code\u003e）与等待（\u003ccode\u003ewait(e.triggered)\u003c/code\u003e），适合“复位完成通知发包”等纯时序同步。","\u003cb\u003esemaphore（旗语）\u003c/b\u003e：类似带钥匙数量的锁，\u003ccode\u003eget(n)\u003c/code\u003e 拿钥匙、\u003ccode\u003eput(n)\u003c/code\u003e 还钥匙，适合多个线程抢占同一条总线或同一个寄存器接口时的互斥访问。","\u003cb\u003emailbox（信箱）\u003c/b\u003e：本质是带阻塞机制的 FIFO，支持 \u003ccode\u003eput()\u003c/code\u003e/\u003ccode\u003eget()\u003c/code\u003e，适合组件之间（如 Generator 到 Driver、Monitor 到 Scoreboard）传递 transaction。"],"followup":"mailbox 建议声明成参数化的（mailbox #(my_pkt)）还是非参数化的？（答：强烈建议参数化！非参数化 mailbox 可以塞入任意类型，编译不报错，运行时取出类型不对才会崩。）"},{"id":"SV-20","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"event 等待时，@(e) 和 wait(e.triggered) 有什么区别？为什么更推荐后者？","code":"","summary":"@(e) 是边沿敏感，若同一时刻先触发后等待会错过事件导致死锁；wait(e.triggered) 是电平敏感，在触发的整个时间片内都为真，避免零时刻竞争。","points":["\u003cb\u003e@(e) 的隐患\u003c/b\u003e：如果线程 A 和线程 B 在同一仿真时刻运行，A 先执行了 \u003ccode\u003e-\u003e e\u003c/code\u003e，B 后执行到 \u003ccode\u003e@(e)\u003c/code\u003e，B 会错过这次触发并永久卡死。","\u003cb\u003ewait(e.triggered) 优势\u003c/b\u003e：\u003ccode\u003ee.triggered\u003c/code\u003e 属性在事件触发的整个仿真时间步（time step）内都保持为 1，无论 A 和 B 谁先被调度，B 都能捕捉到。","\u003cb\u003e循环等待注意\u003c/b\u003e：在 \u003ccode\u003eforever\u003c/code\u003e 循环里用 \u003ccode\u003ewait(e.triggered)\u003c/code\u003e 必须在后面加延时或等下一拍（如 \u003ccode\u003e#1step\u003c/code\u003e 或 \u003ccode\u003e@(posedge clk)\u003c/code\u003e），否则同一时刻会死循环多次触发。"],"followup":"还听说过 -\u003e\u003e 非阻塞触发事件吗？（答：\u003ccode\u003e-\u003e\u003e e\u003c/code\u003e 在 NBA 区域触发事件，常用于避免和 Active 区域的 \u003ccode\u003e@(e)\u003c/code\u003e 产生零时刻竞争。）"},{"id":"SV-21","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"mailbox 的有界与无界有什么区别？put/try_put、get/peek 有什么区别？","code":"","summary":"new(0) 或 new() 是无界信箱不会满；new(N) 是有界信箱满时 put 会阻塞。带 try_ 的是非阻塞方法，peek 只读不取出。","points":["\u003cb\u003e阻塞 vs 非阻塞\u003c/b\u003e：\u003ccode\u003eput()\u003c/code\u003e 满时阻塞、\u003ccode\u003eget()\u003c/code\u003e 空时阻塞（均为 task）；\u003ccode\u003etry_put()\u003c/code\u003e/\u003ccode\u003etry_get()\u003c/code\u003e 是 function，立即返回成功(1)或失败(0)，不耗时间。","\u003cb\u003eget vs peek\u003c/b\u003e：\u003ccode\u003eget()\u003c/code\u003e 取出并从信箱删除该元素；\u003ccode\u003epeek()\u003c/code\u003e 只拷贝查看队头元素，不删除。","\u003cb\u003e常见场景\u003c/b\u003e：Generator 和 Driver 之间若希望“发一个驱动一个”保持步调一致，常用 \u003ccode\u003enew(1)\u003c/code\u003e 有界 mailbox 配合握手。"],"followup":"UVM 里为什么很少直接手写 SV 原生的 mailbox？（答：UVM 用 TLM 的 \u003ccode\u003euvm_tlm_fifo\u003c/code\u003e / \u003ccode\u003euvm_tlm_analysis_fifo\u003c/code\u003e 对 mailbox 做了标准封装，更方便跨组件解耦连接。）"},{"id":"SV-22","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"rand 和 randc 有什么区别？使用 randc 时需要注意哪些坑？","code":"","summary":"rand 是普通随机（允许连续重复）；randc 是周期随机（把所有合法值不重复遍历完一轮后才开始下一轮）。","points":["\u003cb\u003e典型用途\u003c/b\u003e：测试所有寄存器地址或所有指令操作码全覆盖时，用 \u003ccode\u003erandc\u003c/code\u003e 可快速遍历不重复。","\u003cb\u003e位宽限制\u003c/b\u003e：\u003ccode\u003erandc\u003c/code\u003e 求解器需要维护历史表，位宽不能太大（通常建议不超过 8~16 bit，否则内存和求解速度极差）。","\u003cb\u003e循环被打断的坑\u003c/b\u003e：如果中途修改了约束条件、或者重新 \u003ccode\u003enew\u003c/code\u003e 了对象（不是复用同一个对象反复调用 \u003ccode\u003erandomize()\u003c/code\u003e），\u003ccode\u003erandc\u003c/code\u003e 的历史记录会清空重置，失去不重复特性。"],"followup":"同一个约束里同时存在 rand 和 randc 变量，求解器先解谁？（答：求解器优先求解 \u003ccode\u003erandc\u003c/code\u003e 变量，因此不能用 \u003ccode\u003esolve rand_var before randc_var\u003c/code\u003e。）"},{"id":"SV-23","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"pre_randomize()、randomize()、post_randomize() 的执行顺序和常见用法？","code":"","summary":"调用 obj.randomize() 时会自动按 pre_randomize -\u003e 约束求解 -\u003e post_randomize 的顺序执行（都是内置回调，不能被声明为 virtual 但自动具备虚特性）。","points":["\u003cb\u003epre_randomize()\u003c/b\u003e：在求解前执行，常用于根据配置动态开关约束（\u003ccode\u003econstraint_mode\u003c/code\u003e）、开关变量随机化（\u003ccode\u003erand_mode\u003c/code\u003e）或准备辅助非随机变量。","\u003cb\u003epost_randomize()\u003c/b\u003e：在求解成功后执行，常用于计算派生字段——如根据随机出来的 payload 计算 \u003cb\u003eCRC 校验和 / 奇偶校验位\u003c/b\u003e、打印日志或记录历史值。","\u003cb\u003e失败行为\u003c/b\u003e：如果 \u003ccode\u003erandomize()\u003c/code\u003e 约束冲突求解失败，返回 0，原有变量值保持不变，且 \u003cb\u003e不会调用\u003c/b\u003e \u003ccode\u003epost_randomize()\u003c/code\u003e。"],"followup":"CRC 校验值为什么通常放在 post_randomize() 里算，而不是写在 constraint 块里？（答：CRC 涉及大量异或移位运算，放进约束求解器会导致求解极慢甚至失败，而在 post_randomize 里直接算既快又准确。）"},{"id":"SV-24","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"约束中 solve...before、soft 约束、dist（:= 和 :/）分别起什么作用？","code":"constraint c_demo {\n  solve mode before data;\n  soft len inside {[1:16]};\n  kind dist {0 := 10, [1:3] :/ 30};\n}","summary":"solve...before 改变概率分布而不改变解空间；soft 声明低优先级默认约束可被覆盖而不冲突；dist 控制权重，:= 是每个值各占权重，:/ 是区间平分权重。","points":["\u003cb\u003esolve a before b\u003c/b\u003e：先随机定 \u003ccode\u003ea\u003c/code\u003e 再定 \u003ccode\u003eb\u003c/code\u003e。比如 \u003ccode\u003e(a==0) -\u003e (b==0)\u003c/code\u003e，默认情况下 \u003ccode\u003ea==0\u003c/code\u003e 的概率极小（因为 \u003ccode\u003ea==1\u003c/code\u003e 对应大量 \u003ccode\u003eb\u003c/code\u003e 的解），加上 \u003ccode\u003esolve a before b\u003c/code\u003e 后 \u003ccode\u003ea==0\u003c/code\u003e 和 \u003ccode\u003ea==1\u003c/code\u003e 各占 50%。","\u003cb\u003esoft 约束\u003c/b\u003e：给类写默认合理范围，当测试用例用内嵌 \u003ccode\u003ewith\u003c/code\u003e 或子类写硬约束时，自动压制 \u003ccode\u003esoft\u003c/code\u003e 约束，不会报求解冲突。","\u003cb\u003edist 区分\u003c/b\u003e：\u003ccode\u003e[1:3] := 30\u003c/code\u003e 表示 1、2、3 \u003cb\u003e各自\u003c/b\u003e权重 30（总 90）；\u003ccode\u003e[1:3] :/ 30\u003c/code\u003e 表示 1、2、3 \u003cb\u003e平分\u003c/b\u003e 30（各占 10）。"],"followup":"a -\u003e b（蕴含约束）是双向约束吗？（答：是的！虽然叫蕴含，但求解器同时求解所有约束，如果不加 solve a before b，b 的取值也会反过来影响 a 的概率分布。）"},{"id":"SV-25","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"内嵌约束 randomize() with {} 遇到变量名冲突怎么处理？","code":"int addr = 32\u0027h1000;\npkt.randomize() with { addr == local::addr; };","summary":"with 块内优先查找被随机化对象的成员变量；要引用外部局部/当前类变量，必须加上 local:: 前缀。","points":["\u003cb\u003e作用域陷阱\u003c/b\u003e：如果外部局部变量也叫 \u003ccode\u003eaddr\u003c/code\u003e，直接写 \u003ccode\u003ewith { addr == addr; }\u003c/code\u003e 会被解析为 \u003ccode\u003epkt.addr == pkt.addr\u003c/code\u003e（永真），导致约束完全失效！","\u003cb\u003e解决方法\u003c/b\u003e：使用 \u003ccode\u003elocal::addr\u003c/code\u003e 显式指代外部调用者作用域中的变量；或者养成良好命名习惯，外部临时变量加前缀（如 \u003ccode\u003etarget_addr\u003c/code\u003e）。","\u003cb\u003e常见于 UVM\u003c/b\u003e：在 \u003ccode\u003euvm_do_with(req, { req.addr == local::addr; })\u003c/code\u003e 中极其常见。"],"followup":"如果内嵌约束和类内部原有硬约束冲突了怎么办？（答：要么把类内部约束改成 \u003ccode\u003esoft\u003c/code\u003e，要么在 randomize 前调用 \u003ccode\u003epkt.c_orig.constraint_mode(0)\u003c/code\u003e 关闭原约束。）"},{"id":"SV-26","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"如何动态控制某个随机变量或约束的开关？随机化失败怎么调试？","code":"","summary":"用 var.rand_mode(0/1) 控制变量是否随机，用 c_name.constraint_mode(0/1) 开关约束块；失败时检查返回值并用仿真器约束调试选项定位冲突。","points":["\u003cb\u003erand_mode(0)\u003c/b\u003e：关闭某变量的随机性，使其变成普通状态变量（保持当前值参与其他约束）；对整个对象调用 \u003ccode\u003eobj.rand_mode(0)\u003c/code\u003e 可关闭所有随机变量。","\u003cb\u003econstraint_mode(0)\u003c/b\u003e：动态关闭某个命名约束块（比如异常注入测试时关闭“校验合法”约束）。","\u003cb\u003e排查约束冲突\u003c/b\u003e：永远检查 \u003ccode\u003eassert(obj.randomize())\u003c/code\u003e 或 \u003ccode\u003eif(!obj.randomize()) `uvm_fatal(...)\u003c/code\u003e；VCS 可加 \u003ccode\u003e+ntb_solver_debug=trace\u003c/code\u003e 自动打印互相冲突的约束行号。"],"followup":"用 assert(obj.randomize()) 在工程里有什么隐患？（答：如果仿真时为了提速用选项关闭了 assertion（如 -assert disable），整个 randomize() 语句都会被跳过不执行！所以验证里必须用 \u003ccode\u003eif (!obj.randomize()) `uvm_error(...)\u003c/code\u003e。）"},{"id":"SV-27","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"interface 的作用是什么？modport 和 virtual interface 分别用来干什么？","code":"","summary":"interface 把一束相关信号封装成整体简化连线；modport 指定不同视角下的信号方向；virtual interface 是指向物理 interface 的句柄，让动态的 class 能访问静态的硬件信号。","points":["\u003cb\u003einterface\u003c/b\u003e：避免在 RTL 和 Testbench 之间写几十上百个零散端口，且内部可内置 \u003ccode\u003eclocking block\u003c/code\u003e、SVA 断言和辅助任务。","\u003cb\u003emodport\u003c/b\u003e：同一组信号对 Master/Slave/Monitor 方向不同，用 \u003ccode\u003emodport\u003c/code\u003e 明确 \u003ccode\u003einput\u003c/code\u003e/\u003ccode\u003eoutput\u003c/code\u003e 防止误驱动。","\u003cb\u003evirtual interface\u003c/b\u003e：\u003ccode\u003einterface\u003c/code\u003e 是静态的（类似 module），\u003ccode\u003eclass\u003c/code\u003e（如 Driver/Monitor）是动态的，不能在 class 里直接例化 interface，必须声明 \u003ccode\u003evirtual my_if vif\u003c/code\u003e 并通过 \u003ccode\u003econfig_db\u003c/code\u003e 传句柄进去。"],"followup":"在 interface 里定义信号，应该用 logic 还是 wire？（答：单向信号优先用 \u003ccode\u003elogic\u003c/code\u003e，可在过程块和 assign 中驱动；只有三态双向信号才用 \u003ccode\u003ewire\u003c/code\u003e。）"},{"id":"SV-28","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"clocking block（时钟块）的作用是什么？默认 skew（input #1step, output #0）含义是什么？","code":"clocking drv_cb @(posedge clk);\n  default input #1step output #1ns;\n  output valid, data;\n  input  ready;\nendclocking","summary":"clocking block 通过明确规定采样和驱动的时钟偏移（skew），彻底消除 Testbench 和 RTL 在同一时钟沿上的竞争冒险。","points":["\u003cb\u003einput #1step\u003c/b\u003e：默认输入采样偏移，表示在时钟有效沿之前的 \u003cb\u003ePreponed 区域\u003c/b\u003e采样（即紧贴时钟沿到来前最稳定的值，类似真实触发器的建立时间采样，不会采到刚被 RTL 更新的新值）。","\u003cb\u003eoutput #0 / #1ns\u003c/b\u003e：输出驱动默认在 \u003cb\u003eRe-NBA 区域\u003c/b\u003e（或延时 1ns 后）驱动，保证在 RTL 采样之后信号才翻转，避免 Testbench 和 DUT 互相抢跑。","\u003cb\u003e驱动规范\u003c/b\u003e：在 clocking block 中驱动信号必须使用非阻塞赋值 \u003ccode\u003e\u003c=\u003c/code\u003e，等待时钟用 \u003ccode\u003e@(vif.drv_cb)\u003c/code\u003e。"],"followup":"如果 Monitor 采样信号不用 clocking block，直接 @(posedge clk) 采样 DUT 输出，会采到更新前还是更新后的值？（答：通常采到更新前的值，因为 DUT 的非阻塞赋值在 NBA 区域生效，而 Active 区域的 @(posedge clk) 在它之前；但若 DUT 有组合逻辑或零延时连接则极易产生竞争，因此用 clocking block 的 #1step 最安全。）"},{"id":"SV-29","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"SV 仿真调度区域（Event Region）的执行顺序是怎样的？","code":"","summary":"同一仿真时刻内核心顺序为：Preponed -\u003e Active -\u003e Inactive -\u003e NBA -\u003e Observed -\u003e Reactive -\u003e Re-Inactive -\u003e Re-NBA -\u003e Postponed。","points":["\u003cb\u003ePreponed\u003c/b\u003e：只读采样（如 clocking block 的 \u003ccode\u003e#1step\u003c/code\u003e 采样和 SVA 采样）。","\u003cb\u003eActive\u003c/b\u003e：执行 module 里的阻塞赋值（\u003ccode\u003e=\u003c/code\u003e）、连续赋值（\u003ccode\u003eassign\u003c/code\u003e）、计算非阻塞赋值（\u003ccode\u003e\u003c=\u003c/code\u003e）的右值。","\u003cb\u003eInactive\u003c/b\u003e：执行 \u003ccode\u003e#0\u003c/code\u003e 延时语句（强烈不推荐写 \u003ccode\u003e#0\u003c/code\u003e）。","\u003cb\u003eNBA（Non-Blocking Assign）\u003c/b\u003e：更新非阻塞赋值 \u003ccode\u003e\u003c=\u003c/code\u003e 的左值（若触发事件会回跳到 Active）。","\u003cb\u003eObserved\u003c/b\u003e：评估并发断言（SVA）。","\u003cb\u003eReactive / Re-NBA\u003c/b\u003e：执行 \u003ccode\u003eprogram\u003c/code\u003e 块里的代码及 clocking block 输出驱动。","\u003cb\u003ePostponed\u003c/b\u003e：只读区域，执行 \u003ccode\u003e$strobe\u003c/code\u003e、\u003ccode\u003e$monitor\u003c/code\u003e（打印当前时刻所有变化安定后的最终值）。"],"followup":"$display 和 $strobe 的区别是什么？（答：\u003ccode\u003e$display\u003c/code\u003e 在 Active 区域立刻打印，看不到同拍 NBA 赋的新值；\u003ccode\u003e$strobe\u003c/code\u003e 在 Postponed 区域打印，能看到该时间步最终稳定值。）"},{"id":"SV-30","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"program 块的作用是什么？为什么现在 UVM 验证平台很少用 program 而用 module？","code":"","summary":"program 设计初衷是把 Testbench 代码放到 Reactive 区域执行以隔离 RTL（Active）避免竞争，但 UVM 通过 clocking block 就能防竞争，且 program 存在诸多限制。","points":["\u003cb\u003eprogram 特点\u003c/b\u003e：内部只有 \u003ccode\u003einitial\u003c/code\u003e 不能写 \u003ccode\u003ealways\u003c/code\u003e；代码运行在 Reactive 区域；当所有 \u003ccode\u003eprogram\u003c/code\u003e 的 \u003ccode\u003einitial\u003c/code\u003e 块结束时，隐式调用 \u003ccode\u003e$finish\u003c/code\u003e 结束仿真。","\u003cb\u003eUVM 弃用原因\u003c/b\u003e：1）无法在 program 内例化 module/interface；2）UVM 本身用 \u003cb\u003eObjection 机制\u003c/b\u003e精准控制仿真结束，不需要 program 隐式结束；3）跨 Active/Reactive 区域调度容易在多时钟或复杂 TB 中引入意想不到的顺序问题。","\u003cb\u003e现代实践\u003c/b\u003e：顶层 \u003ccode\u003etb_top\u003c/code\u003e 直接用 \u003ccode\u003emodule\u003c/code\u003e，通过 \u003ccode\u003eclocking block\u003c/code\u003e 解决时序竞争。"],"followup":"如果 tb_top 是 module，怎么保证仿真在测试跑完后自动退出？（答：靠 UVM 的 \u003ccode\u003erun_test()\u003c/code\u003e + Objection 机制，当所有 \u003ccode\u003eraise_objection\u003c/code\u003e 都被 \u003ccode\u003edrop_objection\u003c/code\u003e 后 UVM 自动调用 \u003ccode\u003e$finish\u003c/code\u003e。）"},{"id":"SV-31","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"代码覆盖率有哪些类型？它和功能覆盖率有什么本质区别？","code":"","summary":"代码覆盖率由工具自动统计 RTL 代码执行情况（行/分支/条件/翻转/状态机）；功能覆盖率由验证工程师根据 Spec 手写，衡量设计需求是否测全。","points":["\u003cb\u003e代码覆盖率（Code Coverage，5 大类）\u003c/b\u003e：Line/Statement（行）、Branch（分支 if/case）、Condition（组合逻辑真值表条件）、Toggle（信号 0-\u003e1 / 1-\u003e0 翻转）、FSM（状态机状态与状态跳转）。","\u003cb\u003e功能覆盖率（Functional Coverage）\u003c/b\u003e：通过 SV 的 \u003ccode\u003ecovergroup\u003c/code\u003e 或 SVA \u003ccode\u003ecover property\u003c/code\u003e 手动编写，与 \u003cb\u003eVerification Plan（验证计划）\u003c/b\u003e强绑定。","\u003cb\u003e本质区别\u003c/b\u003e：代码覆盖率只能证明“写出来的代码跑到了”，但查不出\u003cb\u003e漏实现的功能\u003c/b\u003e；功能覆盖率衡量“Spec 要求的功能场景都测到了没有”。"],"followup":"除了代码覆盖率和功能覆盖率，还有什么覆盖率指标？（答：断言覆盖率 Assertion Coverage，统计 SVA 断言被触发/覆盖的次数。）"},{"id":"SV-32","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"“代码覆盖率高但功能覆盖率低”和“功能覆盖率高但代码覆盖率低”分别说明什么？","code":"","summary":"前者说明激励不够丰富、没覆盖完边界/组合场景；后者说明功能覆盖率模型写漏了，或者 RTL 里存在冗余死代码。","points":["\u003cb\u003e代码高、功能低\u003c/b\u003e：RTL 的分支基本都走到了，但 Spec 要求的特定边界值、多条件交叉组合（cross）或特殊序列还没触发到 → 需要补充约束或定向用例（Directed Test）。","\u003cb\u003e功能高、代码低\u003c/b\u003e：1）\u003cb\u003e功能覆盖率写得太粗糙/漏了测试点\u003c/b\u003e（连 RTL 里实际存在的逻辑分支都没测到）；2）RTL 存在不可达的冗余代码/防御性分支（经设计确认后可加 Waiver/Exclusion 豁免）。","\u003cb\u003e签核标准\u003c/b\u003e：两者必须同时收敛达标（结合 Waiver 评审），缺一不可。"],"followup":"遇到某个代码覆盖率死活打不到的分支，怎么处理？（答：先分析是激励约束太死导致没打到，还是 RTL 本身存在不可达逻辑/Bug；确认不可达且与设计对齐后，才写 exclude/waiver 文件并注明理由。）"},{"id":"SV-33","module":"SV","moduleName":"SystemVerilog","priority":"P0","title":"covergroup 中的 coverpoint、bins、ignore_bins、illegal_bins、cross 怎么用？","code":"","summary":"coverpoint 监控单个变量/表达式，bins 划分取值仓，cross 做多点交叉覆盖，ignore_bins 排除不关心的仓，illegal_bins 命中即报错。","points":["\u003cb\u003ebins\u003c/b\u003e：可划分显式仓 \u003ccode\u003ebins low = {[0:15]};\u003c/code\u003e、数组仓 \u003ccode\u003ebins b[] = {[0:3]};\u003c/code\u003e、跳转仓 \u003ccode\u003ebins trans = (0 =\u003e 1 =\u003e 2);\u003c/code\u003e、默认仓 \u003ccode\u003edefault\u003c/code\u003e（default 不计入覆盖率计算）。","\u003cb\u003eignore_bins\u003c/b\u003e：把合法但不关心/协议不支持的组合剔除出分母，防止拉低覆盖率（如跨组合中的无效场景）。","\u003cb\u003eillegal_bins\u003c/b\u003e：定义绝对不该出现的非法值，一旦采到不仅不计分母，还会立刻触发仿真报错。","\u003cb\u003e触发采样方式\u003c/b\u003e：既可在声明时绑定时钟/事件 \u003ccode\u003ecovergroup cg @(posedge clk);\u003c/code\u003e，也可以显式调用 \u003ccode\u003ecg.sample();\u003c/code\u003e（UVM 订阅者里最常用）。"],"followup":"covergroup 里 option.per_instance = 1 和 type_option 的区别是什么？（答：默认多个 covergroup 实例合并统计（type 级）；设置 \u003ccode\u003eoption.per_instance = 1\u003c/code\u003e 后，会分别统计每个实例（如每个通道）独立的覆盖率。）"},{"id":"SV-34","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"SVA 中立即断言和并发断言的区别是什么？|-\u003e 和 |=\u003e 有什么区别？","code":"property p_req_ack;\n  @(posedge clk) disable iff (!rst_n)\n  req |=\u003e ##[0:2] ack;\nendproperty","summary":"立即断言是非时序的（类似过程块里的 if 判断）；并发断言基于时钟周期跨拍检查时序关系。|-\u003e 是同拍蕴含，|=\u003e 是下一拍蕴含。","points":["\u003cb\u003e立即断言（Immediate）\u003c/b\u003e：\u003ccode\u003eassert(expr) else $error(...);\u003c/code\u003e 写在过程块里，执行到该行时立刻判断当前值。","\u003cb\u003e并发断言（Concurrent）\u003c/b\u003e：\u003ccode\u003eassert property (...)\u003c/code\u003e 基于时钟在 Preponed 区域采样，在 Observed 区域评估，独立于过程块持续监控时序协议（如握手、超时）。","\u003cb\u003e交叠蕴含（|-\u003e）\u003c/b\u003e：先行算子（左）成立的\u003cb\u003e同一拍\u003c/b\u003e，开始检查后续算子（右）。","\u003cb\u003e非交叠蕴含（|=\u003e）\u003c/b\u003e：先行算子成立的\u003cb\u003e下一拍\u003c/b\u003e，开始检查后续算子（等价于 \u003ccode\u003e|-\u003e ##1\u003c/code\u003e）。"],"followup":"并发断言为什么要写 disable iff (!rst_n)？（答：复位期间信号可能处于不定态或不满足正常协议时序，加上 disable iff 可屏蔽复位期间的误报。）"},{"id":"SV-35","module":"SV","moduleName":"SystemVerilog","priority":"P1","title":"SV 中 package + import 和 `include 有什么区别？为什么推荐用 package？","code":"","summary":"`include 是预编译期文本原样粘贴，容易导致重复定义和类型不匹配；package 提供独立命名空间，只编译一次，多个模块/组件 import 共享同一套类型定义。","points":["\u003cb\u003e`include 的问题\u003c/b\u003e：如果两个不同的 module/package 各自 \u003ccode\u003e`include \"my_pkt.sv\"\u003c/code\u003e，编译器会认为这是两份不同的类，导致句柄无法传递和转换。","\u003cb\u003epackage 优势\u003c/b\u003e：把同一个 agent/env 的所有类用 \u003ccode\u003e`include\u003c/code\u003e 汇总进一个 \u003ccode\u003epackage my_pkg; ... endpackage\u003c/code\u003e，外部统一用 \u003ccode\u003eimport my_pkg::*;\u003c/code\u003e 引入，保证类型全局唯一且避免命名空间污染。","\u003cb\u003e搜索顺序\u003c/b\u003e：\u003ccode\u003eimport pkg::*;\u003c/code\u003e 是按需导入（通配符导入），只有实际用到某个标识符时才会从 pkg 中拉入，避免把未用到的符号全塞进当前作用域。"],"followup":"如果在 package 里用 `include 包含多个文件，文件的先后顺序重要吗？（答：非常重要！被依赖的基类、transaction、sequencer 必须写在前面，或者提前写 \u003ccode\u003etypedef class xxx;\u003c/code\u003e 做前向声明。）"},{"id":"UVM-01","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"标准 UVM 验证平台包含哪些核心组件？各自的职责是什么？","code":"","summary":"从顶到底依次为 test -\u003e env -\u003e agent（sequencer/driver/monitor）+ scoreboard + reference model + coverage，实现激励生成、驱动采样、预测比对的完全解耦。","points":["\u003cb\u003euvm_test\u003c/b\u003e：顶层用例，例化 env、通过 config_db 配置环境、发起 sequence 并控制 objection。","\u003cb\u003euvm_env\u003c/b\u003e：容器组件，组装各个 agent、scoreboard、reference model、coverage 及 virtual sequencer。","\u003cb\u003euvm_agent\u003c/b\u003e：封装某一协议接口的 \u003ccode\u003esequencer\u003c/code\u003e（调度事务）、\u003ccode\u003edriver\u003c/code\u003e（事务转时序引脚信号）、\u003ccode\u003emonitor\u003c/code\u003e（引脚信号转事务并广播）。","\u003cb\u003eReference Model \u0026amp; Scoreboard\u003c/b\u003e：Ref Model 根据输入预测期望输出；Scoreboard 接收 Ref Model 期望值与 Output Monitor 实际值做自动比对。"],"followup":"为什么不能直接把 Monitor 的采样逻辑写进 Driver 里，而要拆成两个组件？（答：解耦复用！被动监听（PASSIVE）场景没有 Driver，且单向/双向接口的监控与驱动时序独立，拆开后 Monitor 可同时用于主从端及子系统级复用。）"},{"id":"UVM-02","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"uvm_component 和 uvm_object 的核心区别是什么？分别有哪些典型子类？","code":"","summary":"uvm_component 是静态常驻的树形结构节点，拥有 phase 机制和父子层级；uvm_object 是动态生灭的数据/配置对象，没有 phase 也不挂在组件树上。","points":["\u003cb\u003e生命周期\u003c/b\u003e：\u003ccode\u003euvm_component\u003c/code\u003e 在 \u003ccode\u003ebuild_phase\u003c/code\u003e 创建并贯穿整个仿真；\u003ccode\u003euvm_object\u003c/code\u003e（如 transaction、sequence）在仿真中随时创建、用完被垃圾回收。","\u003cb\u003e构造函数差异\u003c/b\u003e：\u003ccode\u003euvm_component::new(string name, uvm_component parent)\u003c/code\u003e 有两个参数；\u003ccode\u003euvm_object::new(string name = \"\")\u003c/code\u003e 只有一个参数。","\u003cb\u003e核心能力\u003c/b\u003e：\u003ccode\u003euvm_component\u003c/code\u003e 有完整的 Phase 流程、层次路径（\u003ccode\u003eget_full_name()\u003c/code\u003e）、可参与 \u003ccode\u003econfig_db\u003c/code\u003e 树形查找；\u003ccode\u003euvm_object\u003c/code\u003e 主要提供 \u003ccode\u003ecopy/compare/print/pack/clone\u003c/code\u003e 等数据操作。","\u003cb\u003e典型子类\u003c/b\u003e：component 包括 test/env/agent/drv/mon/sqr/scb；object 包括 sequence_item、sequence、config 对象、uvm_reg。"],"followup":"uvm_component 和 uvm_object 之间是什么继承关系？（答：\u003ccode\u003euvm_component\u003c/code\u003e 本身也是继承自 \u003ccode\u003euvm_report_object\u003c/code\u003e -\u003e \u003ccode\u003euvm_object\u003c/code\u003e！）"},{"id":"UVM-03","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM 的树形结构是如何建立的？uvm_top / uvm_root 是什么？","code":"","summary":"通过每个 uvm_component 构造时传入 parent 句柄逐层挂载形成一棵树，唯一根节点是全局单例 uvm_root（即 uvm_top），所有 uvm_test 的 parent 都是 uvm_top。","points":["\u003cb\u003e建树方式\u003c/b\u003e：在 \u003ccode\u003ebuild_phase\u003c/code\u003e 中调用 \u003ccode\u003ecreate(\"inst_name\", this)\u003c/code\u003e，把当前组件作为 \u003ccode\u003eparent\u003c/code\u003e 传给子组件。","\u003cb\u003euvm_top（uvm_root::get()）\u003c/b\u003e：整个验证平台隐式的最顶层节点，负责启动 \u003ccode\u003erun_test()\u003c/code\u003e、驱动所有 phase 自动运转、管理全局超时与 objection。","\u003cb\u003e顶层 test 命名\u003c/b\u003e：通过 \u003ccode\u003erun_test(\"my_test\")\u003c/code\u003e 或命令行 \u003ccode\u003e+UVM_TESTNAME=my_test\u003c/code\u003e 创建的顶层 test 实例名固定为 \u003ccode\u003euvm_test_top\u003c/code\u003e，其父节点是 \u003ccode\u003euvm_top\u003c/code\u003e。"],"followup":"如果在 create 一个 component 时把 parent 传成了 null，会发生什么？（答：该组件会自动挂到 \u003ccode\u003euvm_top\u003c/code\u003e 下面成为顶层节点，破坏原有路径层次，导致 config_db 路径匹配失败。）"},{"id":"UVM-04","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM Factory（工厂）机制的原理是什么？为什么用 create() 而不用 new()？","code":"my_drv drv = my_drv::type_id::create(\"drv\", this);","summary":"Factory 是用“代理注册表 + 多态”实现的统一对象创建中心；用 create() 可以在不修改原有 env/agent 源码的情况下，通过 override 动态替换成子类对象。","points":["\u003cb\u003e三步落地\u003c/b\u003e：1）类内用 \u003ccode\u003e`uvm_component/object_utils\u003c/code\u003e 注册，生成代理类 \u003ccode\u003etype_id\u003c/code\u003e 并登记到全局工厂表；2）例化时统一用 \u003ccode\u003e::type_id::create()\u003c/code\u003e；3）在 test 中调用 override 接口。","\u003cb\u003e核心价值（开闭原则）\u003c/b\u003e：当某个 testcase 需要把正常包换成错误包（\u003ccode\u003eerr_pkt extends base_pkt\u003c/code\u003e），或替换特殊 Driver 时，无需改动已有平台代码，只需在 test 的 \u003ccode\u003ebuild_phase\u003c/code\u003e 里做一次 factory override。","\u003cb\u003e底层本质\u003c/b\u003e：\u003ccode\u003ecreate()\u003c/code\u003e 先查工厂表看该类型/路径有没有被 override，如果有就创建替换后的子类对象并返回父类句柄（依赖 SV 多态）。"],"followup":"做 Factory Override 时，新类和旧类必须满足什么条件？（答：新类必须直接或间接\u003cb\u003e继承自旧类\u003c/b\u003e，且新旧类都必须在 Factory 中注册，同时目标对象必须是用 \u003ccode\u003ecreate()\u003c/code\u003e 创建的。）"},{"id":"UVM-05","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"Factory Override 有哪几种方式？type override 和 inst override 有什么区别？","code":"","summary":"分为类型覆盖（全局生效）和实例覆盖（仅对指定层次路径生效）；各自又有按类型（by_type）和按字符串名（by_name）两种写法，实例覆盖优先级高于类型覆盖。","points":["\u003cb\u003eset_type_override_by_type(orig::get_type(), new::get_type())\u003c/b\u003e：整个验证平台中所有创建 \u003ccode\u003eorig\u003c/code\u003e 的地方都会被替换成 \u003ccode\u003enew\u003c/code\u003e。","\u003cb\u003eset_inst_override_by_type(path, orig::get_type(), new::get_type())\u003c/b\u003e：只替换指定层次路径（如 \u003ccode\u003e\"env.agt0.drv\"\u003c/code\u003e，支持通配符 \u003ccode\u003e*\u003c/code\u003e）下的实例，不影响其他 agent。","\u003cb\u003e调用时机\u003c/b\u003e：必须在目标组件执行 \u003ccode\u003ecreate()\u003c/code\u003e \u003cb\u003e之前\u003c/b\u003e调用（通常写在 test 的 \u003ccode\u003ebuild_phase\u003c/code\u003e 且在 \u003ccode\u003esuper.build_phase\u003c/code\u003e 之前）。","\u003cb\u003e优先级\u003c/b\u003e：inst override 优先于 type override；同类覆盖后设置的覆盖先设置的（replace=1 时）。"],"followup":"如何验证你的 factory override 是否真的生效了？（答：在 \u003ccode\u003eend_of_elaboration_phase\u003c/code\u003e 调用 \u003ccode\u003efactory.print()\u003c/code\u003e 查看覆盖表，或打印 \u003ccode\u003euvm_top.print_topology()\u003c/code\u003e 看组件实际类型。）"},{"id":"UVM-06","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"`uvm_component_utils 和 `uvm_object_utils 宏底层做了什么？","code":"","summary":"它们自动为类生成工厂注册代理 type_id、实现 get_type()/get_object_type()/get_type_name() 方法，并把类登记到全局 uvm_factory 单例中。","points":["\u003cb\u003e注册代理\u003c/b\u003e：内部定义 \u003ccode\u003etypedef uvm_component_registry #(T, \"T\") type_id;\u003c/code\u003e（object 则用 \u003ccode\u003euvm_object_registry\u003c/code\u003e）。","\u003cb\u003e为什么分两种宏\u003c/b\u003e：因为 component 和 object 的构造函数参数数量不同（2 个 vs 1 个），工厂创建对象时调用 \u003ccode\u003enew\u003c/code\u003e 的签名不同。","\u003cb\u003e参数化类特例\u003c/b\u003e：带参数的类必须用 \u003ccode\u003e`uvm_component_param_utils(T #(P))\u003c/code\u003e，因为参数化类没有唯一的字符串类名，所以只支持 \u003ccode\u003eby_type\u003c/code\u003e 覆盖，不支持 \u003ccode\u003eby_name\u003c/code\u003e 覆盖。"],"followup":"如果忘了写 `uvm_component_utils 宏，编译或运行会出什么错？（答：调用 \u003ccode\u003e::type_id::create()\u003c/code\u003e 会直接编译报错，因为类里没有定义 \u003ccode\u003etype_id\u003c/code\u003e。）"},{"id":"UVM-07","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM Field Automation（`uvm_field_* 宏）有什么作用？为什么很多资深规范不推荐滥用？","code":"","summary":"字段自动化宏可自动实现 copy/compare/print/pack/unpack 及自动 config_db::get，省代码；但展开后代码极臃肿，导致编译慢、仿真性能下降且难调试。","points":["\u003cb\u003e核心便利\u003c/b\u003e：注册后可直接用 \u003ccode\u003etr.print()\u003c/code\u003e、\u003ccode\u003etr.copy()\u003c/code\u003e、\u003ccode\u003etr.compare()\u003c/code\u003e，且 component 里注册的字段在 \u003ccode\u003esuper.build_phase()\u003c/code\u003e 中会自动执行一次隐式 \u003ccode\u003econfig_db::get\u003c/code\u003e。","\u003cb\u003e工程痛点\u003c/b\u003e：1）每个宏会展开上百行冗长代码，大幅拖慢大型芯片仿真速度；2）出错时很难在波形/断点里单步调试；3）定制比对规则（如跳过某些字段）不够灵活。","\u003cb\u003e行业最佳实践\u003c/b\u003e：小项目/入门可用 field 宏提效；中大型项目推荐只用 \u003ccode\u003e`uvm_object_utils\u003c/code\u003e 注册，然后手写 \u003ccode\u003edo_copy\u003c/code\u003e/\u003ccode\u003edo_compare\u003c/code\u003e/\u003ccode\u003econvert2string\u003c/code\u003e。"],"followup":"手写 do_copy() 时，调用拷贝应该调用 tr.copy() 还是 tr.do_copy()？（答：外部应调用 \u003ccode\u003etr.copy(rhs)\u003c/code\u003e，因为 \u003ccode\u003ecopy()\u003c/code\u003e 是模板方法，内部会先检查空指针、处理字段宏，再自动回调用户重写的 \u003ccode\u003edo_copy()\u003c/code\u003e。）"},{"id":"UVM-08","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM 的 Phase 机制分为哪几大阶段？各自是什么执行顺序？","code":"","summary":"按顺序分为建树连接阶段（Function，不耗时）、运行阶段（Task，耗时并行）、收尾报告阶段（Function，不耗时）；只有 build_phase 是自顶向下，其余 Function phase 基本自底向上。","points":["\u003cb\u003e1. 建树与连接（Function）\u003c/b\u003e：\u003ccode\u003ebuild_phase\u003c/code\u003e（\u003cb\u003e自顶向下\u003c/b\u003e）-\u003e \u003ccode\u003econnect_phase\u003c/code\u003e（自底向上）-\u003e \u003ccode\u003eend_of_elaboration_phase\u003c/code\u003e（自底向上，常打印拓扑）-\u003e \u003ccode\u003estart_of_simulation_phase\u003c/code\u003e（自底向上）。","\u003cb\u003e2. 运行阶段（Task，消耗时间）\u003c/b\u003e：\u003ccode\u003erun_phase\u003c/code\u003e（所有组件的 run_phase \u003cb\u003efork...join 并行执行\u003c/b\u003e，与 12 个动态细化 phase 同步启动）。","\u003cb\u003e3. 收尾阶段（Function）\u003c/b\u003e：\u003ccode\u003eextract_phase\u003c/code\u003e -\u003e \u003ccode\u003echeck_phase\u003c/code\u003e（如检查 Scoreboard 队列是否清空）-\u003e \u003ccode\u003ereport_phase\u003c/code\u003e（汇总 PASS/FAIL）-\u003e \u003ccode\u003efinal_phase\u003c/code\u003e。"],"followup":"如果在 build_phase 里有同级的两个兄弟组件（如 agt0 和 agt1），它们谁先执行 build_phase？（答：按照实例名字符串的\u003cb\u003e字典序（字母顺序）\u003c/b\u003e依次执行。）"},{"id":"UVM-09","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"为什么 build_phase 是自顶向下执行，而 connect_phase 是自底向上执行？","code":"","summary":"build 必须先有父组件才能创建子组件并下发配置；connect 必须先保证底层子组件的 TLM 端口连到父组件外壳，父组件再往上/横向互联。","points":["\u003cb\u003ebuild 自顶向下\u003c/b\u003e：test 先构造并设置配置参数（如 \u003ccode\u003eis_active\u003c/code\u003e、\u003ccode\u003ehas_scb\u003c/code\u003e）存入 \u003ccode\u003econfig_db\u003c/code\u003e，再创建 env -\u003e agent -\u003e driver/monitor，子组件才能在自己 build 时读到父组件下发的配置。","\u003cb\u003econnect 自底向上\u003c/b\u003e：先让最底层（例如 agent 内部把 monitor 的 ap 连到 agent 的 ap 出口），再由上层 env 把 agent 的出口连到 scoreboard，确保连接链条清晰完整。","\u003cb\u003e本质原因\u003c/b\u003e：其实因为所有对象在 \u003ccode\u003ebuild_phase\u003c/code\u003e 结束时都已经全部创建完毕了，\u003ccode\u003econnect_phase\u003c/code\u003e 按自底向上主要是符合硬件从子模块到顶层逐级向上引出连线的思维习惯。"],"followup":"如果把组件的 create() 写在了 connect_phase 里会怎样？（答：UVM 会在运行时报致命错误，禁止在 build_phase 之后动态创建新的 uvm_component。）"},{"id":"UVM-10","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"run_phase 和 12 个动态运行 phase（reset/configure/main/shutdown 等）是什么关系？","code":"","summary":"run_phase 和 12 个动态 phase（pre_/post_ 加上 reset/configure/main/shutdown）在 0 时刻同时并行启动，且必须等 run_phase 和所有 12 个 phase 全部结束，仿真才会进入 extract_phase。","points":["\u003cb\u003e并行关系\u003c/b\u003e：\u003ccode\u003erun_phase\u003c/code\u003e 是粗粒度总运行阶段；12 个细分 phase 顺序串联（\u003ccode\u003ereset -\u003e configure -\u003e main -\u003e shutdown\u003c/code\u003e），整体和 \u003ccode\u003erun_phase\u003c/code\u003e 并行跑。","\u003cb\u003e退出条件\u003c/b\u003e：\u003ccode\u003erun_phase\u003c/code\u003e 的 objection 全 drop 且 \u003ccode\u003epost_shutdown_phase\u003c/code\u003e 也跑完后，才进入 \u003ccode\u003eextract_phase\u003c/code\u003e。","\u003cb\u003e工程避坑建议\u003c/b\u003e：尽量\u003cb\u003e不要混用\u003c/b\u003e（比如组件 A 写 \u003ccode\u003erun_phase\u003c/code\u003e，组件 B 写 \u003ccode\u003emain_phase\u003c/code\u003e），容易出现 objection 协调混乱和 phase 跳转死锁；业界普遍推荐统一只用 \u003ccode\u003erun_phase\u003c/code\u003e，靠 virtual sequence 自己编排复位-\u003e配置-\u003e发包流程。"],"followup":"如果 Driver 写在 run_phase，而 Test 把激励写在 main_phase 且在 main_phase 提起了 objection，Driver 会正常跑吗？（答：会，因为 run_phase 和 main_phase 并行执行；但当 main_phase drop objection 后，run_phase 里的死循环会被直接强行 kill 掉进入 extract_phase。）"},{"id":"UVM-11","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM 的 Objection 机制如何控制仿真结束？忘 raise 或忘 drop 会怎样？","code":"phase.raise_objection(this);\nseq.start(env.agt.sqr);\nphase.drop_objection(this);","summary":"Objection 是一个全局引用计数器：进入耗时 phase 后若计数器始终为 0 则 0 时刻直接退出；只要有人 raise (\u003e0) 就继续仿真，直到所有 raise 都被 drop 归零才结束当前 phase。","points":["\u003cb\u003e忘写 raise_objection\u003c/b\u003e：进入 \u003ccode\u003erun_phase\u003c/code\u003e 后在 0 时刻还没来得及执行耗时语句，UVM 发现没人反对退出，仿真在 \u003cb\u003e0ns 瞬间结束\u003c/b\u003e。","\u003cb\u003e忘写 drop_objection\u003c/b\u003e：计数器永远大于 0，仿真不会主动结束，一直跑到触发 \u003ccode\u003eglobal_timeout\u003c/code\u003e 超时强杀（或无限卡死）。","\u003cb\u003e常见细节\u003c/b\u003e：\u003ccode\u003eraise_objection\u003c/code\u003e 必须在当前 phase \u003cb\u003e消耗任何时间之前\u003c/b\u003e（即第一个 \u003ccode\u003e#\u003c/code\u003e / \u003ccode\u003e@\u003c/code\u003e / \u003ccode\u003ewait\u003c/code\u003e 之前）调用，否则还没执行到 raise 就已经 0ns 退出了！"],"followup":"如果在 run_phase 开头先写了一句 @(posedge clk); 再写 phase.raise_objection(this); 会发生什么？（答：仿真会在 0ns 直接退出，根本等不到第一个时钟沿！）"},{"id":"UVM-12","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"Objection 推荐放在哪里控制？set_drain_time 有什么作用？","code":"phase.phase_done.set_drain_time(this, 100ns);","summary":"推荐集中在顶层 test 或顶层 virtual sequence 中统一 raise/drop，避免在高频发包的底层 sequence 或 driver 中反复操作；drain_time 用于在所有 objection 撤销后多等一段时间让流水线排空。","points":["\u003cb\u003e为什么不放 Driver/底层 Sequence\u003c/b\u003e：每次发包都 raise/drop 会带来巨大的层级计数传播开销（严重拖慢仿真），且容易因为中途异常导致配对遗漏。","\u003cb\u003eset_drain_time 作用\u003c/b\u003e：激励发完立刻 drop_objection 时，最后一个数据包可能还在 DUT 内部流水线里没吐出来；设置 \u003ccode\u003edrain_time\u003c/code\u003e 可让仿真再延后一段时间再结束，让 Monitor 和 Scoreboard 收完尾包。","\u003cb\u003e更优雅的排空方式\u003c/b\u003e：除了固定 \u003ccode\u003edrain_time\u003c/code\u003e，还可以在 Scoreboard 里等待所有发出事务都被比对完再退出。"],"followup":"如果在 drain_time 倒计时期间又有新组件调用了 raise_objection，会发生什么？（答：倒计时会被打断取消，等新的 objection 也 drop 归零后再重新进入 drain_time。）"},{"id":"UVM-13","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"uvm_config_db::set 和 get 的 4 个参数分别是什么？路径是怎么拼接匹配的？","code":"uvm_config_db#(virtual my_if)::set(this, \"env.agt*\", \"vif\", vif);\nuvm_config_db#(virtual my_if)::get(this, \"\", \"vif\", vif);","summary":"四个参数依次为 (cntxt 上下文组件, inst_name 相对路径, field_name 字段名, value 值)；完整路径由 cntxt.get_full_name() 与 inst_name 拼接而成。","points":["\u003cb\u003ecntxt 为 null 时\u003c/b\u003e：从根节点 \u003ccode\u003euvm_root\u003c/code\u003e 算起，此时 \u003ccode\u003einst_name\u003c/code\u003e 必须写绝对路径（如 tb_top 里常写 \u003ccode\u003eset(null, \"uvm_test_top.*\", \"vif\", dut_if)\u003c/code\u003e）。","\u003cb\u003ecntxt 为 this 时\u003c/b\u003e：表示以当前组件的层次路径为前缀，再加上 \u003ccode\u003einst_name\u003c/code\u003e；\u003ccode\u003eget\u003c/code\u003e 时通常写 \u003ccode\u003e(this, \"\", \"field\", val)\u003c/code\u003e 表示查找自己这一层。","\u003cb\u003e严格校验习惯\u003c/b\u003e：永远检查 \u003ccode\u003eif (!uvm_config_db#(...)::get(...)) `uvm_fatal(...)\u003c/code\u003e，避免路径写错静默拿不到句柄引发空指针崩溃。"],"followup":"为什么在 tb_top 的 initial 块里调用 uvm_config_db::set 时，第一个参数必须填 null？（答：因为 tb_top 是一个静态 module，不是 uvm_component，没有 this 指针。）"},{"id":"UVM-14","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"多个地方对同一个变量调用 uvm_config_db::set 时，优先级规则是什么？","code":"","summary":"记住两句话：跨层次时“高层覆盖低层”（高层级组件优先）；同一层次时“后来覆盖先来”（时间上后调用的优先）。","points":["\u003cb\u003e跨层次（高层优先）\u003c/b\u003e：\u003ccode\u003euvm_top\u003c/code\u003e / \u003ccode\u003etest\u003c/code\u003e 设的值优先级高于 \u003ccode\u003eenv\u003c/code\u003e，\u003ccode\u003eenv\u003c/code\u003e 高于 \u003ccode\u003eagent\u003c/code\u003e。这样设计的目的是让顶层 testcase 永远能覆盖下层 env/agent 里的默认配置！","\u003cb\u003e同层次（后写优先）\u003c/b\u003e：如果都在同一个组件的 \u003ccode\u003ebuild_phase\u003c/code\u003e 里 set 了两次，后面那次生效。","\u003cb\u003e例外（非 build_phase 之后）\u003c/b\u003e：在 \u003ccode\u003ebuild_phase\u003c/code\u003e 结束进入 \u003ccode\u003erun_phase\u003c/code\u003e 之后，不再比较层级，统一变成\u003cb\u003e后写优先\u003c/b\u003e。"],"followup":"如果 tb_top（uvm_top 级）和 my_test 同时 set 了同一个变量，谁生效？（答：tb_top 的 cntxt 是 null 即 uvm_root，层级比 uvm_test_top 更高，所以 tb_top 优先级更高！因此 tb_top 通常只传 vif，普通配置尽量放在 test 里设。）"},{"id":"UVM-15","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"uvm_config_db 和 uvm_resource_db 有什么区别？为什么官方推荐用 config_db？","code":"","summary":"uvm_config_db 是在 uvm_resource_db 之上封装的便利层，引入了基于组件层次（cntxt）的路径管理和“高层优先”规则，而 resource_db 是扁平的全局池（后写优先）。","points":["\u003cb\u003e底层关系\u003c/b\u003e：\u003ccode\u003euvm_config_db\u003c/code\u003e 底层存储就是 \u003ccode\u003euvm_resource_db\u003c/code\u003e。","\u003cb\u003e核心优势\u003c/b\u003e：1）支持组件树层次（避免硬编码全路径）；2）自带“顶层 test 覆盖下层默认配置”的优先级语义；3）调试时可用 \u003ccode\u003e+UVM_CONFIG_DB_TRACE\u003c/code\u003e 追踪每一次 set/get。","\u003cb\u003eresource_db 坑\u003c/b\u003e：无层次优先级概念，且 \u003ccode\u003eread_by_name\u003c/code\u003e / \u003ccode\u003eset\u003c/code\u003e 容易因为全局键名冲突互相覆盖，故工程上几乎统一用 \u003ccode\u003econfig_db\u003c/code\u003e。"],"followup":"在 sequence（非 uvm_component）里想用 config_db::get 拿配置，前两个参数怎么填？（答：\u003ccode\u003euvm_config_db#(T)::get(null, get_full_name(), \"cfg\", cfg)\u003c/code\u003e 或 \u003ccode\u003eget(m_sequencer, \"\", \"cfg\", cfg)\u003c/code\u003e。）"},{"id":"UVM-16","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM TLM 通信中 port、export、imp 三者有什么区别？连接方向怎么记？","code":"initiator.put_port.connect(target.put_imp);","summary":"port 是控制流发起端（调用方法），imp 是方法最终实现端，export 是中间转发代理；永远是“发起方.connect(响应方)”：port -\u003e export -\u003e imp。","points":["\u003cb\u003e三者角色\u003c/b\u003e：\u003ccode\u003eport\u003c/code\u003e（正方形）发起操作（如调用 \u003ccode\u003eput()\u003c/code\u003e/\u003ccode\u003eget()\u003c/code\u003e）；\u003ccode\u003eimp\u003c/code\u003e（圆形）真正实现 \u003ccode\u003eput()\u003c/code\u003e/\u003ccode\u003eget()\u003c/code\u003e 函数体；\u003ccode\u003eexport\u003c/code\u003e（菱形）只负责在组件层次间透传，把子组件的 imp 暴露出去。","\u003cb\u003e连接口诀\u003c/b\u003e：控制流方向决定 \u003ccode\u003econnect\u003c/code\u003e 方向——\u003cb\u003e谁调方法，谁就调用 \u003ccode\u003e.connect()\u003c/code\u003e\u003c/b\u003e：\u003ccode\u003eport.connect(export)\u003c/code\u003e、\u003ccode\u003eexport.connect(imp)\u003c/code\u003e、\u003ccode\u003eport.connect(imp)\u003c/code\u003e。","\u003cb\u003e特例（父子透传）\u003c/b\u003e：子组件 port 连父组件 port（\u003ccode\u003echild.port.connect(this.port)\u003c/code\u003e）；父组件 export 连子组件 export/imp（\u003ccode\u003ethis.export.connect(child.imp)\u003c/code\u003e）。"],"followup":"在 blocking_get_port 和 blocking_get_imp 之间，数据流方向和控制流方向一样吗？（答：相反！控制流是 consumer 的 get_port 发起调用（\u003ccode\u003econsumer.get_port.connect(producer.get_imp)\u003c/code\u003e），但数据是从 producer 流向 consumer 的。）"},{"id":"UVM-17","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"uvm_analysis_port 的特点是什么？为什么 Monitor 都用它？","code":"ap.write(tr); // 广播给所有订阅者","summary":"analysis_port 是一对多（广播）的非阻塞 TLM 端口，允许连接 0 个、1 个或多个接收端，调用 write() 立即返回不消耗时间，极适合 Monitor 解耦广播数据。","points":["\u003cb\u003e一对多广播\u003c/b\u003e：同一个 Monitor 的 \u003ccode\u003euvm_analysis_port\u003c/code\u003e 可以同时 \u003ccode\u003econnect\u003c/code\u003e 到 Scoreboard、Reference Model 和 Coverage Collector。","\u003cb\u003e可悬空（0 个连接）\u003c/b\u003e：普通 \u003ccode\u003eput_port\u003c/code\u003e 如果没 connect 任何接收端会在 \u003ccode\u003econnect_phase\u003c/code\u003e 报错，但 \u003ccode\u003eanalysis_port\u003c/code\u003e 不连任何东西也不会报错（min_size = 0）。","\u003cb\u003e非阻塞 function\u003c/b\u003e：接收端实现的 \u003ccode\u003ewrite()\u003c/code\u003e 必须是 \u003ccode\u003efunction void\u003c/code\u003e（不能消耗仿真时间），确保 Monitor 不会因为下游慢而漏采下一拍硬件波形。"],"followup":"Monitor 通过 ap.write(tr) 同时广播给 3 个订阅者，如果第 1 个订阅者在 write() 里修改了 tr 的字段，会影响后面两个吗？（答：会！因为传递的是同一个对象句柄！所以要么约定订阅者只读不改，要么 Monitor 提前 clone 或订阅者自己 clone。）"},{"id":"UVM-18","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"uvm_tlm_analysis_fifo 的作用是什么？为什么 Scoreboard 里常用它？","code":"mon.ap.connect(scb.in_fifo.analysis_export);","summary":"uvm_tlm_analysis_fifo 内置了一个 analysis_export（实现 write() 把数据存入内部队列）和一个 get_export，它把 Monitor 的“非阻塞推（push）”转换成 Scoreboard 的“阻塞拉（pull）”。","points":["\u003cb\u003e解耦时序\u003c/b\u003e：Monitor 侧 \u003ccode\u003eap.write()\u003c/code\u003e 是不耗时的瞬间推送，而 Scoreboard 往往需要在 \u003ccode\u003erun_phase\u003c/code\u003e 里同时等待两路数据到达后再比对（耗时操作），FIFO 起到完美的缓冲池作用。","\u003cb\u003e零额外代码\u003c/b\u003e：不需要在 Scoreboard 里手写 \u003ccode\u003ewrite()\u003c/code\u003e 函数和缓存队列，直接把 \u003ccode\u003emon.ap\u003c/code\u003e 连到 \u003ccode\u003efifo.analysis_export\u003c/code\u003e，Scoreboard 里直接 \u003ccode\u003efifo.get(tr)\u003c/code\u003e 即可。","\u003cb\u003e无限深度\u003c/b\u003e：默认是无界队列（size=0），不会丢包。"],"followup":"uvm_tlm_analysis_fifo 相比普通 uvm_tlm_fifo 多了什么？（答：多了一个内置的 \u003ccode\u003eanalysis_export\u003c/code\u003e，可以直接被 \u003ccode\u003euvm_analysis_port\u003c/code\u003e 连接。）"},{"id":"UVM-19","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"如果一个 Scoreboard 要接收多个不同 Monitor 的数据，直接用 uvm_analysis_imp 会有什么问题？怎么解决？","code":"`uvm_analysis_imp_decl(_exp)\n`uvm_analysis_imp_decl(_act)\nuvm_analysis_imp_exp #(pkt, my_scb) exp_imp;\nuvm_analysis_imp_act #(pkt, my_scb) act_imp;","summary":"多个标准 uvm_analysis_imp 都会要求在同一个类里实现同名的 write() 函数导致编译冲突；解决方法是用 `uvm_analysis_imp_decl 宏生成带后缀的 write_xxx()，或者直接用多个 uvm_tlm_analysis_fifo。","points":["\u003cb\u003e方案 1（宏后缀法）\u003c/b\u003e：使用 \u003ccode\u003e`uvm_analysis_imp_decl(_portA)\u003c/code\u003e 和 \u003ccode\u003e`uvm_analysis_imp_decl(_portB)\u003c/code\u003e，在 Scoreboard 里分别实现 \u003ccode\u003ewrite_portA()\u003c/code\u003e 和 \u003ccode\u003ewrite_portB()\u003c/code\u003e。","\u003cb\u003e方案 2（多 FIFO 法，更推荐）\u003c/b\u003e：在 Scoreboard 里例化两个 \u003ccode\u003euvm_tlm_analysis_fifo\u003c/code\u003e（如 \u003ccode\u003eexp_fifo\u003c/code\u003e 和 \u003ccode\u003eact_fifo\u003c/code\u003e），各自接收一路数据，在 \u003ccode\u003erun_phase\u003c/code\u003e 中分别 \u003ccode\u003eget()\u003c/code\u003e 比对，清晰且不易冲突。"],"followup":"在 Scoreboard 中做多路数据比对时，如果 DUT 支持乱序输出（Out-of-Order），比对数据结构怎么选？（答：不能简单用双 FIFO 队头一一比对，通常用\u003cb\u003e关联数组\u003c/b\u003e（按 transaction ID 索引）或\u003cb\u003e队列\u003c/b\u003e遍历查找匹配项，比对完删除，并在 \u003ccode\u003echeck_phase\u003c/code\u003e 检查残留队列必须为空。）"},{"id":"UVM-20","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"uvm_agent 的 UVM_ACTIVE 和 UVM_PASSIVE 模式有什么区别？各自用于什么场景？","code":"","summary":"ACTIVE 模式包含 sequencer + driver + monitor，能主动发激励；PASSIVE 模式只有 monitor，只监测总线不驱动信号。","points":["\u003cb\u003eACTIVE（主动模式）\u003c/b\u003e：在模块级（UT）验证中，用来驱动 DUT 的输入接口，产生各种随机/定向激励。","\u003cb\u003ePASSIVE（被动模式）\u003c/b\u003e：1）用于 DUT 的\u003cb\u003e输出接口\u003c/b\u003e（只收不驱）；2）芯片级/子系统级（ST/SoC）复用时，原先由 Driver 驱动的内部总线现在改由上游真实 RTL 模块驱动，只需把该 Agent 切为 \u003ccode\u003eUVM_PASSIVE\u003c/code\u003e 就能直接复用其 Monitor 和 Coverage！","\u003cb\u003e控制方式\u003c/b\u003e：通过 \u003ccode\u003eis_active\u003c/code\u003e 属性（或 config 对象）在 \u003ccode\u003ebuild_phase\u003c/code\u003e 决定是否创建 \u003ccode\u003edrv\u003c/code\u003e 和 \u003ccode\u003esqr\u003c/code\u003e，并在 \u003ccode\u003econnect_phase\u003c/code\u003e 判断是否连接两者。"],"followup":"如果把一个 Agent 配成了 UVM_PASSIVE，但 connect_phase 里忘了加 if(is_active == UVM_ACTIVE) 就直接写 drv.seq_item_port.connect(sqr.seq_item_export) 会怎样？（答：报空指针（Null Object Access）运行时错误，因为 drv 和 sqr 根本没创建。）"},{"id":"UVM-21","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"Sequence、Sequencer、Driver 三者的完整握手机制是怎样的？","code":"// Sequence 侧:             // Driver 侧:\nstart_item(req);            seq_item_port.get_next_item(req);\nassert(req.randomize());    drive_to_dut(req);\nfinish_item(req);           seq_item_port.item_done();","summary":"这是一个严格的四步双向同步握手：Driver 要包 -\u003e Sequence 申请并随机化发包 -\u003e Driver 驱动完信号 -\u003e Driver 通知 item_done 释放 Sequence 进入下一轮。","points":["\u003cb\u003e第 1 步\u003c/b\u003e：Sequence 调用 \u003ccode\u003estart_item(req)\u003c/code\u003e 向 Sequencer 发起仲裁申请并阻塞等待；Driver 调用 \u003ccode\u003eget_next_item(req)\u003c/code\u003e 表示已空闲、请求下一笔事务。","\u003cb\u003e第 2 步\u003c/b\u003e：Sequencer 授权该 Sequence，\u003ccode\u003estart_item(req)\u003c/code\u003e 返回；Sequence 此时才执行 \u003ccode\u003ereq.randomize()\u003c/code\u003e（延迟随机化，可感知最新 DUT 状态！）。","\u003cb\u003e第 3 步\u003c/b\u003e：Sequence 调用 \u003ccode\u003efinish_item(req)\u003c/code\u003e 把事务交给 Driver 并阻塞等待；Driver 的 \u003ccode\u003eget_next_item(req)\u003c/code\u003e 拿到事务开始驱动引脚。","\u003cb\u003e第 4 步\u003c/b\u003e：Driver 驱动完成后调用 \u003ccode\u003eitem_done()\u003c/code\u003e，唤醒 Sequence 的 \u003ccode\u003efinish_item(req)\u003c/code\u003e 返回，开启下一笔事务。"],"followup":"为什么要在 start_item() 返回之后才做 req.randomize()，而不是在 start_item() 之前？（答：这叫\u003cb\u003eLate Randomization（延迟随机化）\u003c/b\u003e，确保在真正获得总线驱动权的那一刻，能根据当下最新的硬件状态或寄存器配置生成最准确的激励。）"},{"id":"UVM-22","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"Driver 中 get_next_item/item_done 与 try_next_item、get/put 有什么区别？","code":"","summary":"get_next_item 阻塞等包且必须配对 item_done；try_next_item 非阻塞（没包立刻返回 null，适合插空发空闲周期）；get 拿包后自动隐含 item_done，适合流水线驱动。","points":["\u003cb\u003eget_next_item() + item_done()\u003c/b\u003e：最常用，阻塞等包，直到 Driver 调 \u003ccode\u003eitem_done()\u003c/code\u003e 才允许 Sequence 继续，不能连续调用两次 \u003ccode\u003eget_next_item()\u003c/code\u003e。","\u003cb\u003etry_next_item()\u003c/b\u003e：非阻塞版本；如果有包返回事务（驱动完仍须调 \u003ccode\u003eitem_done()\u003c/code\u003e），没包立即返回 \u003ccode\u003enull\u003c/code\u003e（此时 Driver 可以驱动一拍总线 IDLE 状态，不能调 \u003ccode\u003eitem_done()\u003c/code\u003e）。","\u003cb\u003eget() + put(rsp)\u003c/b\u003e：\u003ccode\u003eget()\u003c/code\u003e 等价于 \u003ccode\u003eget_next_item() + item_done()\u003c/code\u003e，拿到包立刻放行 Sequence 发下一个包，常用于 \u003cb\u003ePipeline（流水线）协议\u003c/b\u003e，响应通过 \u003ccode\u003eput(rsp)\u003c/code\u003e 异步回传。"],"followup":"如果 Driver 用了 get_next_item() 但忘了调用 item_done()，仿真会出现什么现象？（答：第一笔事务能驱动出去，但 Sequence 会永远卡死在 \u003ccode\u003efinish_item()\u003c/code\u003e，后续一笔都发不出来，且 Driver 第二次调用 \u003ccode\u003eget_next_item()\u003c/code\u003e 会直接报 UVM_FATAL。）"},{"id":"UVM-23","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"`uvm_do 宏底层展开做了什么？为什么很多规范推荐手写 start_item/finish_item？","code":"","summary":"`uvm_do(req) 依次执行了 create -\u003e start_item -\u003e randomize -\u003e finish_item 四步；手写更清晰可控、便于调试，且能避免宏里隐蔽的约束作用域和性能问题。","points":["\u003cb\u003e`uvm_do 展开四步\u003c/b\u003e：1）\u003ccode\u003e`uvm_create(req)\u003c/code\u003e（工厂创建对象）；2）\u003ccode\u003estart_item(req)\u003c/code\u003e；3）\u003ccode\u003ereq.randomize()\u003c/code\u003e；4）\u003ccode\u003efinish_item(req)\u003c/code\u003e。","\u003cb\u003e变体家族\u003c/b\u003e：\u003ccode\u003e`uvm_do_with\u003c/code\u003e（带内嵌约束）、\u003ccode\u003e`uvm_do_on\u003c/code\u003e（指定目标 sequencer）、\u003ccode\u003e`uvm_send\u003c/code\u003e（跳过 create 和 randomize 直接发已有对象）。","\u003cb\u003e手写优势\u003c/b\u003e：1）可在 \u003ccode\u003estart_item\u003c/code\u003e 后灵活插入非随机赋值或复杂逻辑；2）报错行号精准，不像宏报错一长串难以排查；3）可复用对象减少反复 create 的开销。"],"followup":"如果手写 `req = my_pkt::type_id::create(\"req\");`，在循环发 1000 个包时，必须每次循环都 create 吗？（答：如果每次发完 Driver 不缓存句柄（或已消费完毕），可以只 create 一次复用；但若 Driver 或响应队列会暂存句柄，最好每次重新 create 防止数据覆盖。）"},{"id":"UVM-24","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"Sequence 中的 m_sequencer 和 p_sequencer 有什么区别？","code":"`uvm_declare_p_sequencer(my_virtual_sequencer)","summary":"m_sequencer 是基类 uvm_sequencer_base 句柄（所有 sequence 自带）；p_sequencer 是通过宏 $cast 向下转型得到的子类 sequencer 句柄，用来访问用户自定义的成员变量。","points":["\u003cb\u003em_sequencer\u003c/b\u003e：调用 \u003ccode\u003eseq.start(my_sqr)\u003c/code\u003e 时，UVM 自动把 \u003ccode\u003emy_sqr\u003c/code\u003e 赋给基类句柄 \u003ccode\u003em_sequencer\u003c/code\u003e；但它看不到子类 sequencer 里新增的句柄（如子 sequencer、配置对象、寄存器模型句柄）。","\u003cb\u003ep_sequencer\u003c/b\u003e：在 sequence 内使用 \u003ccode\u003e`uvm_declare_p_sequencer(my_sqr_t)\u003c/code\u003e 宏后，UVM 会自动在 \u003ccode\u003em_set_p_sequencer()\u003c/code\u003e 中做 \u003ccode\u003e$cast(p_sequencer, m_sequencer)\u003c/code\u003e。","\u003cb\u003e典型用途\u003c/b\u003e：在 \u003ccode\u003evirtual sequence\u003c/code\u003e 中，通过 \u003ccode\u003ep_sequencer.apb_sqr\u003c/code\u003e、\u003ccode\u003ep_sequencer.axi_sqr\u003c/code\u003e 分别调度各个底层 sequencer。"],"followup":"如果不想用 p_sequencer（想降低 sequence 对特定 sequencer 的耦合），还有什么办法让 virtual sequence 拿到各底层 sequencer？（答：直接在 virtual sequence 里声明各子 sequencer 句柄，在 test 启动 virtual sequence 前把 \u003ccode\u003eenv.agt.sqr\u003c/code\u003e 赋给它即可，这样连 virtual sequencer 都可以省掉！）"},{"id":"UVM-25","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"什么是 Virtual Sequence 和 Virtual Sequencer？什么时候需要用到它们？","code":"","summary":"当 DUT 有多个独立接口（如 APB 配寄存器 + AXI 发数据）需要协同编排激励时，用 Virtual Sequence 统一调度多个底层 Sequence，Virtual Sequencer 作为汇聚各底层 Sequencer 句柄的容器。","points":["\u003cb\u003eVirtual Sequencer\u003c/b\u003e：不连接任何 Driver，也不直接产生 transaction，内部只存放指向各个实际 Agent Sequencer 的句柄（在 env 的 \u003ccode\u003econnect_phase\u003c/code\u003e 里完成赋值）。","\u003cb\u003eVirtual Sequence\u003c/b\u003e：自身不调用 \u003ccode\u003estart_item\u003c/code\u003e，而是在 \u003ccode\u003ebody()\u003c/code\u003e 中按时序（顺序或 \u003ccode\u003efork...join\u003c/code\u003e 并行）把不同的子 sequence \u003ccode\u003estart()\u003c/code\u003e 到对应的底层 sequencer 上。","\u003cb\u003e典型场景\u003c/b\u003e：先通过 APB sequence 配好 DMA 控制寄存器，再并行启动 AXI 读/写 sequence 和中断处理 sequence。"],"followup":"Virtual Sequence 的 start() 参数可以传 null 吗？（答：可以！如果不使用 Virtual Sequencer，直接把子 sequencer 句柄赋给 Virtual Sequence 的成员变量，然后调用 \u003ccode\u003evseq.start(null)\u003c/code\u003e 即可运行。）"},{"id":"UVM-26","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"多个 Sequence 同时发给同一个 Sequencer 时如何仲裁？lock 和 grab 有什么区别？","code":"","summary":"Sequencer 支持 FIFO/WEIGHTED/RANDOM/STRICT 等 6 种仲裁模式；lock 和 grab 都用于独占总线，区别是 lock 排队等轮到自己，grab 直接插队到队首。","points":["\u003cb\u003e常用仲裁模式\u003c/b\u003e：\u003ccode\u003eUVM_SEQ_ARB_FIFO\u003c/code\u003e（默认，先到先得）、\u003ccode\u003eWEIGHTED\u003c/code\u003e（按优先级加权随机）、\u003ccode\u003eRANDOM\u003c/code\u003e（纯随机）、\u003ccode\u003eSTRICT_FIFO\u003c/code\u003e（严格按优先级，同级 FIFO）、\u003ccode\u003eSTRICT_RANDOM\u003c/code\u003e、\u003ccode\u003eUSER\u003c/code\u003e（自定义）。","\u003cb\u003elock() / unlock()\u003c/b\u003e：向仲裁队列尾部排队，轮到该 sequence 时锁住 sequencer 独占发包，直到调用 \u003ccode\u003eunlock()\u003c/code\u003e。","\u003cb\u003egrab() / ungrab()\u003c/b\u003e：直接插队到仲裁队列最前面，等当前正在驱动的这一笔事务结束后立刻夺取独占权（常用于高优先级\u003cb\u003e中断服务 ISR sequence\u003c/b\u003e）。"],"followup":"如果两个 sequence 同时调用了 grab()，谁先执行？（答：后调用 grab() 的反而会插到最前面（类似栈的后进先出），但正在独占中的不会被抢占，必须等它 ungrab()。）"},{"id":"UVM-27","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"Driver 如何把响应（Response，如读返回数据）传回给 Sequence？","code":"// Driver 侧:                     // Sequence 侧:\nrsp.set_id_info(req);              get_response(rsp);\nseq_item_port.item_done(rsp);","summary":"有 3 种常见方式：1）直接修改 req 句柄（共享内存最简单）；2）通过 item_done(rsp) 传回并在 sequence 调 get_response(rsp)；3）通过 put_response(rsp) 异步回传。","points":["\u003cb\u003e方式 1（直接回填 req）\u003c/b\u003e：简单非流水线协议中，Driver 直接把读回的 rdata 写进 \u003ccode\u003ereq.rdata\u003c/code\u003e，调用 \u003ccode\u003eitem_done()\u003c/code\u003e 后 Sequence 立刻就能从 \u003ccode\u003ereq.rdata\u003c/code\u003e 读到。","\u003cb\u003e方式 2（item_done(rsp) + get_response(rsp)）\u003c/b\u003e：Driver 新建 \u003ccode\u003ersp\u003c/code\u003e 并调用 \u003ccode\u003ersp.set_id_info(req)\u003c/code\u003e 绑定事务 ID，通过 \u003ccode\u003eitem_done(rsp)\u003c/code\u003e 塞入 Sequencer 的响应 FIFO，Sequence 调用 \u003ccode\u003eget_response(rsp)\u003c/code\u003e 取出。","\u003cb\u003e防溢出坑\u003c/b\u003e：如果 Driver 通过 \u003ccode\u003eitem_done(rsp)\u003c/code\u003e 回传了响应，但 Sequence 没调用 \u003ccode\u003eget_response()\u003c/code\u003e 去取，Sequencer 内部默认深度为 8 的 response_queue 会溢出报 Error！"],"followup":"为什么构造独立 rsp 时必须调用 rsp.set_id_info(req)？（答：Sequencer 上可能同时挂着多个 Sequence，必须靠 sequence_id 和 transaction_id 才能把 rsp 准确路由回发起该 req 的那个 Sequence。）"},{"id":"UVM-28","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"启动一个 Sequence 有哪两种方式？工程上推荐哪一种？","code":"// 方式1：显式 start（推荐）\nseq.start(env.agt.sqr);\n// 方式2：default_sequence\nuvm_config_db#(uvm_object_wrapper)::set(this, \"env.agt.sqr.main_phase\", \"default_sequence\", my_seq::type_id::get());","summary":"分为在 test/vseq 中显式调用 seq.start(sqr) 和通过 config_db 配置 default_sequence；工程上强烈推荐显式 start()。","points":["\u003cb\u003e显式 seq.start(sqr)（推荐）\u003c/b\u003e：流程清晰直观、方便传参数/加随机约束、容易用 \u003ccode\u003efork...join\u003c/code\u003e 编排多个 sequence 的先后并发关系，且 Objection 统一在 test 里管理非常干净。","\u003cb\u003edefault_sequence 缺点\u003c/b\u003e：隐式启动，代码可读性差、不方便在启动前对 sequence 做定制配置、且强耦合到具体 phase 名称（如 \u003ccode\u003emain_phase\u003c/code\u003e），容易和 \u003ccode\u003erun_phase\u003c/code\u003e 混用踩坑。"],"followup":"调用 seq.start(sqr) 时，sequence 内部会自动按什么顺序执行钩子函数？（答：\u003ccode\u003epre_start()\u003c/code\u003e -\u003e \u003ccode\u003epre_body()\u003c/code\u003e -\u003e \u003ccode\u003ebody()\u003c/code\u003e -\u003e \u003ccode\u003epost_body()\u003c/code\u003e -\u003e \u003ccode\u003epost_start()\u003c/code\u003e；注意作为子 sequence 被调用时默认不执行 \u003ccode\u003epre_body/post_body\u003c/code\u003e。）"},{"id":"UVM-29","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM 的信息打印机制有哪些等级？如何通过冗余度（Verbosity）控制日志量？","code":"`uvm_info(\"DRV\", \"Send pkt done\", UVM_MEDIUM)","summary":"严重等级分 INFO / WARNING / ERROR / FATAL；冗余度分 NONE \u003c LOW \u003c MEDIUM \u003c HIGH \u003c FULL \u003c DEBUG，只有消息冗余度小于等于当前阈值时才会被打印。","points":["\u003cb\u003e4 种严重等级\u003c/b\u003e：\u003ccode\u003e`uvm_info\u003c/code\u003e（普通日志，带冗余度参数）、\u003ccode\u003e`uvm_warning\u003c/code\u003e（警告）、\u003ccode\u003e`uvm_error\u003c/code\u003e（报错并累加错误计数，不立即停仿真）、\u003ccode\u003e`uvm_fatal\u003c/code\u003e（严重错误，立即终止仿真）。","\u003cb\u003e冗余度过滤\u003c/b\u003e：默认阈值是 \u003ccode\u003eUVM_MEDIUM\u003c/code\u003e；调试时可在命令行加 \u003ccode\u003e+UVM_VERBOSITY=UVM_HIGH\u003c/code\u003e 或针对单个组件 \u003ccode\u003e+uvm_set_verbosity=uvm_test_top.env.agt.drv,_ALL_,UVM_HIGH,run\u003c/code\u003e 放开日志。","\u003cb\u003e高级控制\u003c/b\u003e：可通过 \u003ccode\u003eset_report_max_quit_count(10)\u003c/code\u003e 设置累计 10 个 Error 后自动退出仿真；用 \u003ccode\u003euvm_report_catcher\u003c/code\u003e 拦截并降级某些预期内的 Error（常用于异常注入测试）。"],"followup":"为什么 UVM 推荐用 `uvm_info 宏而不是直接调用 uvm_report_info() 函数？（答：宏会先判断当前冗余度阈值是否满足，不满足直接跳过 \u003ccode\u003e$sformatf\u003c/code\u003e 字符串拼接，大幅节省仿真性能！）"},{"id":"UVM-30","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"什么是 uvm_callback？它和 Factory Override 有什么区别？","code":"","summary":"uvm_callback 是预先在组件里埋好的“钩子（Hook）”，允许外部动态挂载多个扩展行为（如错误注入）；Factory Override 是整体换类且只能换成一个，Callback 是插件式叠加。","points":["\u003cb\u003e使用步骤\u003c/b\u003e：1）定义继承自 \u003ccode\u003euvm_callback\u003c/code\u003e 的回调基类及虚方法；2）在目标组件中注册 \u003ccode\u003e`uvm_register_cb\u003c/code\u003e 并在关键位置埋点 \u003ccode\u003e`uvm_do_callbacks\u003c/code\u003e；3）在 test 里派生具体回调类并用 \u003ccode\u003euvm_callbacks::add()\u003c/code\u003e 挂载。","\u003cb\u003e对比 Factory Override\u003c/b\u003e：Override 适合大改组件整体架构，但同一组件同一时刻只能被覆写为一个子类；Callback 可以给同一个 Driver \u003cb\u003e同时叠加多个互不干扰的小功能\u003c/b\u003e（例如同时挂“延迟注入”和“CRC 错误注入”两个回调）。"],"followup":"如果 VIP（商业验证 IP）源码是加密不可修改的，VIP 厂商一般如何让用户自定义插错行为？（答：正是在 VIP 关键节点预先埋好 \u003ccode\u003euvm_callback\u003c/code\u003e 钩子接口供用户注册！）"},{"id":"UVM-31","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"UVM 寄存器模型（RAL）由哪些核心组件构成？各自起什么作用？","code":"","summary":"层次结构为 uvm_reg_field -\u003e uvm_reg -\u003e uvm_reg_block，配合 uvm_reg_map（地址映射）、uvm_reg_adapter（协议转换）和 uvm_reg_predictor（总线监听同步）。","points":["\u003cb\u003e模型三层\u003c/b\u003e：\u003ccode\u003euvm_reg_field\u003c/code\u003e（最小比特域，含读写权限 RO/RW/W1C 等）-\u003e \u003ccode\u003euvm_reg\u003c/code\u003e（单个寄存器）-\u003e \u003ccode\u003euvm_reg_block\u003c/code\u003e（寄存器块，通常由工具根据 Excel/IP-XACT 自动生成）。","\u003cb\u003euvm_reg_map\u003c/b\u003e：保存寄存器的基地址和偏移地址，支持一个寄存器块挂载多套总线地址映射。","\u003cb\u003euvm_reg_adapter\u003c/b\u003e：双向翻译官，实现 \u003ccode\u003ereg2bus()\u003c/code\u003e（把通用寄存器读写转成 APB/AXI transaction）和 \u003ccode\u003ebus2reg()\u003c/code\u003e（把总线事务转回寄存器操作）。","\u003cb\u003euvm_reg_predictor\u003c/b\u003e：监听 Monitor 发出的总线事务，经 adapter 翻译后自动更新寄存器模型中的镜像值（显式预测）。"],"followup":"RAL 的自动预测（auto_predict）和显式预测（explicit predictor）有什么区别？（答：auto_predict 只在通过 RAL 发起读写时顺带更新镜像值，如果有人绕过 RAL 直接发总线 sequence 写寄存器就会不同步；显式 predictor 监听总线 Monitor，无论谁发的总线读写都能准确同步镜像值，工程上推荐显式预测。）"},{"id":"UVM-32","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"RAL 中前门访问（Frontdoor）和后门访问（Backdoor）有什么区别？","code":"","summary":"前门访问走真实硬件总线协议（耗仿真时间、测总线通路）；后门访问直接通过 HDL 层次路径读写 RTL 寄存器变量（0 耗时、绕过总线）。","points":["\u003cb\u003e前门访问（UVM_FRONTDOOR）\u003c/b\u003e：RAL -\u003e Adapter -\u003e Sequencer -\u003e Driver -\u003e 总线引脚 -\u003e DUT 内部译码逻辑 -\u003e 寄存器。消耗真实时钟周期，会触发总线协议与地址译码验证。","\u003cb\u003e后门访问（UVM_BACKDOOR）\u003c/b\u003e：利用 DPI/VPI 直接通过配置的 \u003ccode\u003ehdl_path\u003c/code\u003e 读写 RTL 里的 reg 变量，\u003cb\u003e0 仿真时间\u003c/b\u003e。","\u003cb\u003e典型配合用法\u003c/b\u003e：1）前门写 + 后门读（或后门写 + 前门读），快速验证地址译码映射有没有接错；2）大批量寄存器初始化或给只读状态寄存器注入特殊值时用后门提速。"],"followup":"用后门访问（poke）能改写硬件的只读（RO）寄存器或影响总线的 W1C 逻辑吗？（答：\u003ccode\u003epoke()\u003c/code\u003e 直接强行改写 RTL 变量，可以无视 RO 属性；但也正因绕过了总线逻辑，它不会触发写寄存器产生的硬件脉冲副作用（如写清零/启动硬件状态机）。）"},{"id":"UVM-33","module":"UVM","moduleName":"UVM 方法学","priority":"P0","title":"RAL 中镜像值（Mirrored Value）、期望值（Desired Value）和硬件实际值有什么关系？","code":"","summary":"硬件实际值是 RTL 里真实寄存器的值；镜像值是 RAL 认为硬件“当前应该是什么值”的副本；期望值是用户打算接下来写入硬件的新目标值。","points":["\u003cb\u003eDesired Value（期望值）\u003c/b\u003e：调用 \u003ccode\u003ereg.set(val)\u003c/code\u003e 或 \u003ccode\u003ereg.randomize()\u003c/code\u003e 只修改期望值，\u003cb\u003e不会立刻发总线事务\u003c/b\u003e，方便先在软件侧改好几个域再统一刷新。","\u003cb\u003eMirrored Value（镜像值）\u003c/b\u003e：RAL 对硬件当前状态的本地记录，每次前门 \u003ccode\u003ewrite/read\u003c/code\u003e、\u003ccode\u003emirror\u003c/code\u003e 或 Predictor 监听到总线操作后会更新它。","\u003cb\u003e三者同步\u003c/b\u003e：调用 \u003ccode\u003ereg.update()\u003c/code\u003e 会对比 Desired 和 Mirrored，如果不相等才发起总线写操作把 Desired 刷进硬件并同步 Mirrored。"],"followup":"为什么有时候硬件实际值和镜像值会不一致？（答：比如硬件自己修改了状态/中断/计数器寄存器，或者存在 volatile 域；此时需要通过 \u003ccode\u003emirror()\u003c/code\u003e 读一次硬件来刷新镜像值。）"},{"id":"UVM-34","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"RAL 中 write/read、set/get、update/mirror、poke/peek 几组常用方法的区别？","code":"","summary":"write/read 立即走总线读写硬件；set/get 只操作软件侧 Desired 值；update 把变动刷到硬件，mirror 从硬件读回更新镜像并可选比对；poke/peek 是纯后门强写/强读。","points":["\u003cb\u003ewrite() / read()\u003c/b\u003e：直接操作硬件（默认前门，也可指定后门），同时更新 Mirrored 和 Desired 值。","\u003cb\u003eset() / get()\u003c/b\u003e：纯软件操作，只读写 RAL 内部的 \u003cb\u003eDesired Value\u003c/b\u003e，不消耗仿真时间也不访问硬件。","\u003cb\u003eupdate()\u003c/b\u003e：检查 \u003ccode\u003eDesired != Mirrored\u003c/code\u003e 时自动触发 \u003ccode\u003ewrite()\u003c/code\u003e 同步到硬件（相等则跳过省时间）。","\u003cb\u003emirror(status, UVM_CHECK)\u003c/b\u003e：从硬件读回实际值更新 Mirrored；若传入 \u003ccode\u003eUVM_CHECK\u003c/code\u003e，还会先拿读回值和原 Mirrored 值比对，不一致就报 UVM_ERROR。","\u003cb\u003epoke() / peek()\u003c/b\u003e：强制走后门直接改/读 RTL 变量（无视读写权限限制）。"],"followup":"UVM 自带哪些开箱即用的内置寄存器测试 sequence？（答：\u003ccode\u003euvm_reg_hw_reset_seq\u003c/code\u003e（测复位值）、\u003ccode\u003euvm_reg_bit_bash_seq\u003c/code\u003e（逐位写 0/1 测读写权限）、\u003ccode\u003euvm_reg_access_seq\u003c/code\u003e（前门写后门读/后门写前门读查地址译码）。）"},{"id":"UVM-35","module":"UVM","moduleName":"UVM 方法学","priority":"P1","title":"UVM 中如何防止仿真死锁卡死？set_global_timeout 和 uvm_heartbeat 有什么用？","code":"uvm_top.set_timeout(1ms, 1);","summary":"set_timeout 设置全局最长仿真时间兜底（防死循环卡死）；uvm_heartbeat 像看门狗，定期检查各组件是否还在活跃触发事件，一旦卡死提前报错退出。","points":["\u003cb\u003e全局超时（set_timeout）\u003c/b\u003e：在 test 的 \u003ccode\u003ebuild_phase\u003c/code\u003e 调用 \u003ccode\u003euvm_top.set_timeout(time)\u003c/code\u003e 或命令行传 \u003ccode\u003e+UVM_TIMEOUT=1000000ns\u003c/code\u003e，超时直接报 \u003ccode\u003eUVM_FATAL\u003c/code\u003e 强制结束，避免回归测试服务器被单个挂死用例拖垮。","\u003cb\u003euvm_heartbeat（心跳看门狗）\u003c/b\u003e：监控指定组件（如 Driver/Monitor）在每个心跳窗口期内是否触发了心跳 objection，若总线卡死很久没发包，不必等全局超时就能立刻定位是哪个组件挂了。"],"followup":"如果回归测试里某个 case 触发了 UVM_TIMEOUT，排查的第一步通常看什么？（答：1）看日志最后停在哪一行（是否卡在 \u003ccode\u003eget_next_item\u003c/code\u003e / 总线 \u003ccode\u003eready\u003c/code\u003e 一直不拉高 / \u003ccode\u003ewait\u003c/code\u003e 某个信号）；2）打开 \u003ccode\u003e+UVM_OBJECTION_TRACE\u003c/code\u003e 看是谁 raise 了 objection 一直没 drop。）"},{"id":"DIG-01","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"阻塞赋值（=）和非阻塞赋值（\u003c=）有什么区别？RTL 编码的黄金法则是什么？","code":"","summary":"阻塞赋值顺序执行、立即更新（Active 区），用于组合逻辑；非阻塞赋值并行计算右值、在 NBA 区统一更新左值，用于时序逻辑。","points":["\u003cb\u003e执行机制\u003c/b\u003e：阻塞赋值 \u003ccode\u003e=\u003c/code\u003e 会阻塞下一条语句直到本条赋值完成；非阻塞赋值 \u003ccode\u003e\u003c=\u003c/code\u003e 先把整个 always 块内所有右值算完，再在时间步末的 NBA 区域同时更新左值（完美匹配真实触发器时钟沿并行采样特性）。","\u003cb\u003e编码黄金法则\u003c/b\u003e：1）时序逻辑（\u003ccode\u003ealways @(posedge clk)\u003c/code\u003e）统一用 \u003cb\u003e\u003ccode\u003e\u003c=\u003c/code\u003e\u003c/b\u003e；2）组合逻辑（\u003ccode\u003ealways @(*)\u003c/code\u003e / \u003ccode\u003ealways_comb\u003c/code\u003e）统一用 \u003cb\u003e\u003ccode\u003e=\u003c/code\u003e\u003c/b\u003e；3）不要在同一个 always 块里混用 \u003ccode\u003e=\u003c/code\u003e 和 \u003ccode\u003e\u003c=\u003c/code\u003e；4）不要在多个 always 块里对同一个变量赋值。"],"followup":"如果时序逻辑里错用了阻塞赋值（=）写两级移位寄存器，会发生什么？（答：若写成 \u003ccode\u003eq1 = d; q2 = q1;\u003c/code\u003e，综合后会退化成只有一级触发器，两拍变一拍；若顺序反着写还会导致仿真竞争冒险！）"},{"id":"DIG-02","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"什么是 Latch（锁存器）？什么情况下会产生 Latch？为什么同步电路中要避免它？","code":"","summary":"Latch 是电平敏感的存储单元；当组合逻辑中存在不完整的条件分支（if 缺 else、case 缺 default 或分支未对所有输出赋值）时就会综合出 Latch。","points":["\u003cb\u003e产生原因\u003c/b\u003e：组合逻辑 \u003ccode\u003ealways @(*)\u003c/code\u003e 中如果某条路径没有给输出赋新值，电路就必须“记住”原来的值，综合工具只能插入 Latch。","\u003cb\u003e主要危害\u003c/b\u003e：1）\u003cb\u003e电平透明\u003c/b\u003e，使能有效期间输入毛刺直接透传到输出，抗干扰极差；2）\u003cb\u003e破坏静态时序分析（STA）\u003c/b\u003e，给后端时序收敛带来极大麻烦；3）不利于 DFT 扫描链测试。","\u003cb\u003e避免方法\u003c/b\u003e：1）\u003ccode\u003eif\u003c/code\u003e 补全 \u003ccode\u003eelse\u003c/code\u003e，\u003ccode\u003ecase\u003c/code\u003e 补全 \u003ccode\u003edefault\u003c/code\u003e；2）最佳实践是在 \u003ccode\u003ealways @(*)\u003c/code\u003e 开头先给所有输出赋\u003cb\u003e默认值\u003c/b\u003e（如 \u003ccode\u003eout = 0;\u003c/code\u003e）。"],"followup":"时序逻辑 always @(posedge clk) 里写 if 而不写 else，会产生 Latch 吗？（答：不会！时序逻辑本身就由 Flip-Flop 触发器构成，不写 else 只会综合成带使能端（EN）的触发器保持原值，完全合法。）"},{"id":"DIG-03","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"触发器（Flip-Flop）和锁存器（Latch）的本质区别是什么？","code":"","summary":"Flip-Flop 是边沿触发（主从两级结构，抗毛刺强、STA 友好）；Latch 是电平敏感（使能期间输入直通输出，面积小但易传毛刺）。","points":["\u003cb\u003e触发方式\u003c/b\u003e：FF 只在时钟上升沿/下降沿瞬间采样；Latch 在使能信号为高（或低）电平的整个时间段内输出随输入实时变化。","\u003cb\u003e面积与功耗\u003c/b\u003e：一个 DFF 通常由两个反相使能的 Latch 级联（主从结构）构成，因此 Latch 面积更小、功耗更低（高端定制 CPU 或门控时钟 ICG 中会谨慎利用 Latch 做时间借用 Time Borrowing）。","\u003cb\u003e通用 ASIC/FPGA\u003c/b\u003e：绝大多数同步数字逻辑统一使用 DFF。"],"followup":"既然要避免 Latch，那门控时钟单元（ICG）里为什么反而用到了 Latch？（答：ICG 用一个低电平透明的 Latch 锁存 en 信号，保证在时钟高电平期间使能信号绝对稳定，从而彻底消除门控时钟毛刺！）"},{"id":"DIG-04","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"什么是建立时间（Setup Time）和保持时间（Hold Time）？请写出时序检查公式。","code":"Setup: T_clk + T_skew \u003e= T_cq + T_comb_max + T_setup\nHold : T_cq + T_comb_min \u003e= T_hold + T_skew","summary":"Setup 是时钟沿到来前数据必须提前稳定的最短时间；Hold 是时钟沿过后数据必须继续保持稳定的最短时间。","points":["\u003cb\u003e建立时间检查（Max Path）\u003c/b\u003e：数据从发射触发器（FF1）出发，经 \u003ccode\u003eT_cq + T_comb_max\u003c/code\u003e 到达捕获触发器（FF2）时，必须比下一个时钟沿（\u003ccode\u003eT_clk + T_skew\u003c/code\u003e）至少早到 \u003ccode\u003eT_setup\u003c/code\u003e。","\u003cb\u003e保持时间检查（Min Path）\u003c/b\u003e：同一个时钟沿下，FF1 新发出的数据经最快路径 \u003ccode\u003eT_cq + T_comb_min\u003c/code\u003e 到达 FF2 时，不能早于 FF2 完成对上一拍数据的保持要求（\u003ccode\u003eT_hold + T_skew\u003c/code\u003e），否则会冲掉上一拍数据。","\u003cb\u003e时钟偏斜（T_skew）\u003c/b\u003e：\u003ccode\u003eT_skew = T_clk2 - T_clk1\u003c/code\u003e；正向 skew 有利于 Setup，但恶化 Hold。"],"followup":"Setup 和 Hold 检查分别是针对“同一时钟沿”还是“相邻两个时钟沿”？（答：Setup 检查是\u003cb\u003e相邻两个时钟沿\u003c/b\u003e（发射沿 vs 下一拍捕获沿），因此与时钟周期 T_clk 有关；Hold 检查是\u003cb\u003e同一个时钟沿\u003c/b\u003e，与时钟周期无关！）"},{"id":"DIG-05","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"出现 Setup 违例和 Hold 违例分别怎么修？为什么 Hold 违例不能靠降频解决？","code":"","summary":"Setup 违例靠“拉长周期或缩短组合逻辑延时”（降频/插流水线/逻辑优化）；Hold 违例靠“增加数据路径延时”（插 Buffer/Delay Cell），降频对 Hold 完全无效。","points":["\u003cb\u003e为什么降频修不了 Hold\u003c/b\u003e：Hold 公式 \u003ccode\u003eT_cq + T_comb_min \u003e= T_hold + T_skew\u003c/code\u003e 中\u003cb\u003e不含时钟周期 T_clk\u003c/b\u003e，因为 Hold 是在同一个时钟沿发生的“新数据跑太快冲掉旧数据”，降频毫无作用！所以芯片流片回来如果出现 Hold 违例芯片就彻底废了，而 Setup 违例还能降频救一下。","\u003cb\u003e修 Setup 违例（前端/后端）\u003c/b\u003e：1）\u003cb\u003e插流水线（Pipeline）\u003c/b\u003e切分长组合逻辑；2）优化组合逻辑（如用并行加法树、把大 fanout 信号复制寄存器降负载）；3）后端换低阈值电压（LVT）快单元、调大驱动尺寸、有用时钟偏斜（Useful Skew）；4）降低时钟频率。","\u003cb\u003e修 Hold 违例\u003c/b\u003e：主要由后端在数据路径上插入 \u003cb\u003eBuffer / Delay Cell\u003c/b\u003e，或换用高阈值电压（HVT）慢单元，或减小正向 T_skew。"],"followup":"为什么前端做 RTL 设计时主要关心 Setup，Hold 通常留给后端修？（答：因为综合前还没有做时钟树综合（CTS），T_skew 和实际走线延时都是理想值，Hold 违例往往在 CTS 之后才真实暴露，且后端直接插 Buffer 修 Hold 非常方便。）"},{"id":"DIG-06","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"什么是亚稳态（Metastability）？为什么会产生？如何降低其发生概率？","code":"","summary":"当触发器输入在 Setup/Hold 窗口内跳变时，输出无法在规定时间内稳定到 0 或 1，而停留在中间振荡不定态，这就是亚稳态；它无法 100% 根除，只能通过同步器大幅提高平均无故障时间（MTBF）。","points":["\u003cb\u003e产生原因\u003c/b\u003e：跨时钟域异步信号传输、异步复位撤离或外部异步按键输入，导致信号跳变落在目标触发器的 Setup/Hold 窗口内。","\u003cb\u003e危害\u003c/b\u003e：亚稳态沿后续组合逻辑传播，不同下游分支可能把同一中间电平识别成不同值（一边看成 0 一边看成 1），导致状态机跑飞、逻辑错乱。","\u003cb\u003e缓解措施\u003c/b\u003e：使用\u003cb\u003e两级/多级触发器同步器\u003c/b\u003e，给第一级亚稳态留出整整一个时钟周期去衰减稳定；选用响应更快的专用同步触发器（Sync FF）；降低采样时钟频率或输入翻转频率均可提升 MTBF。"],"followup":"两级同步器能不能消除第一级触发器的亚稳态？（答：不能！第一级依然会产生亚稳态，第二级的作用是给它留出一个时钟周期的稳定时间，让亚稳态传到第二级输出端之前以极高概率恢复为确定的 0 或 1。）"},{"id":"DIG-07","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"单 bit 信号跨时钟域（CDC）如何处理？慢到快和快到慢有什么区别？","code":"","summary":"慢时钟域到快时钟域直接用两级触发器打拍即可；快时钟域到慢时钟域如果脉冲太窄会被漏采，必须先“脉冲展宽”或用“展宽+反馈握手（Toggle Synchronizer）”。","points":["\u003cb\u003e前提条件\u003c/b\u003e：跨时钟域的源信号\u003cb\u003e必须是寄存器直接输出\u003c/b\u003e，不能带组合逻辑毛刺（否则毛刺可能被目标时钟采到）。","\u003cb\u003e慢 -\u003e 快（或宽电平信号）\u003c/b\u003e：源信号高电平持续时间大于目标时钟周期的 1.5~2 倍，直接用目标时钟打两拍（2-FF Synchronizer）即可安全采样。","\u003cb\u003e快 -\u003e 慢（窄脉冲）\u003c/b\u003e：不能直接打两拍！常用两种做法：1）\u003cb\u003e脉冲转电平翻转（Toggle）+ 打两拍 + 异或边沿检测\u003c/b\u003e；2）\u003cb\u003e完整 Req-Ack 四相握手同步器\u003c/b\u003e（源端拉高 req -\u003e 同步到目的端产生脉冲并回 ack -\u003e 同步回源端拉低 req），彻底防漏采。"],"followup":"在 RTL 仿真里，两级同步器能仿出亚稳态吗？（答：普通 RTL 仿真没有物理建立/保持时间违例建模，仿不出真实亚稳态！需要用专门的 \u003cb\u003eCDC 静态检查工具（如 SpyGlass CDC / Questa CDC）\u003c/b\u003e，或在同步器仿真模型里随机注入 0/1 拍抖动。）"},{"id":"DIG-08","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"跨时钟域单 bit 信号为什么要打两拍？打三拍是不是更好？","code":"","summary":"两级同步器已能把普通频率下的 MTBF 提高到数百年甚至数万年，性价比最高；只有超高频时钟（如 GHz 级）或车规/航天级极高可靠性场景才需打三拍。","points":["\u003cb\u003e第一拍\u003c/b\u003e：采样异步信号，可能进入亚稳态，留出一个完整目标时钟周期让亚稳态自然衰减稳定。","\u003cb\u003e第二拍\u003c/b\u003e：再次采样第一拍的输出，把已大概率稳定的值送入后续组合逻辑，阻断亚稳态向后传播。","\u003cb\u003e为什么不无脑打三拍/四拍\u003c/b\u003e：每多打一拍都会增加一个时钟周期的\u003cb\u003e延迟（Latency）\u003c/b\u003e以及额外触发器面积/功耗；一般设计中两拍 MTBF 已经远超芯片寿命，仅在极高频或高安全等级芯片中加到三拍。"],"followup":"两级同步器中间允许插入组合逻辑吗？（答：绝对不允许！两级触发器必须紧挨着直连，否则组合逻辑延时和毛刺会吃掉留给亚稳态恢复的宝贵时间窗口。）"},{"id":"DIG-09","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"快时钟域的单周期脉冲如何安全同步到慢时钟域？（手写思路）","code":"// 源时钟域: 每来一个脉冲就翻转电平\nalways @(posedge clk_a) if (pulse_a) toggle_a \u003c= ~toggle_a;\n// 目的时钟域: 打三拍(前两拍同步, 第三拍用于边沿检测)\nalways @(posedge clk_b) sync \u003c= {sync[1:0], toggle_a};\nassign pulse_b = sync[2] ^ sync[1];","summary":"经典方案是“脉冲转电平翻转（Toggle）+ 目的时钟域打两拍同步 + 再打一拍做异或边沿检测”；若快时钟连续脉冲间隔很近，则需加反馈握手机制（Ready/Ack）做背压。","points":["\u003cb\u003eToggle 同步器原理\u003c/b\u003e：把窄脉冲变成长期保持的电平跳变（0-\u003e1 或 1-\u003e0），慢时钟域一定能采到这次翻转，再用 \u003ccode\u003esync[2] ^ sync[1]\u003c/code\u003e 还原出慢时钟域下的单周期脉冲。","\u003cb\u003e隐含前提\u003c/b\u003e：源时钟域相邻两个脉冲的间隔必须大于 \u003cb\u003e2 个慢时钟周期\u003c/b\u003e，否则电平来回翻了两次慢时钟还没采到就会丢脉冲！","\u003cb\u003e带反压的握手脉冲同步器\u003c/b\u003e：把目的端的同步结果再打两拍反馈回源端作为 \u003ccode\u003eack\u003c/code\u003e，源端在收到 \u003ccode\u003eack\u003c/code\u003e 之前置 \u003ccode\u003ebusy=1\u003c/code\u003e 禁止发下一个脉冲，保证绝对不丢。"],"followup":"这个电路里目的端 sync 寄存器为什么是 3 bit 而不是 2 bit？（答：\u003ccode\u003esync[0]\u003c/code\u003e 和 \u003ccode\u003esync[1]\u003c/code\u003e 是两级同步器用来消亚稳态，\u003ccode\u003esync[2]\u003c/code\u003e 是把同步稳定后的 \u003ccode\u003esync[1]\u003c/code\u003e 再延一拍，和 \u003ccode\u003esync[1]\u003c/code\u003e 异或提取双边沿脉冲。）"},{"id":"DIG-10","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"多 bit 信号跨时钟域为什么不能每 bit 各自打两拍？有哪些正确方案？","code":"","summary":"不同 bit 走线延时不同（skew），各自打两拍可能有的 bit 采到旧值、有的采到新值，拼出一个根本不存在的错误中间值（数据一致性破坏）。","points":["\u003cb\u003e反例\u003c/b\u003e：总线从 \u003ccode\u003e4\u0027b0111\u003c/code\u003e 变到 \u003ccode\u003e4\u0027b1000\u003c/code\u003e 时，若某 bit 晚到一拍，目的端可能采出 \u003ccode\u003e4\u0027b0000\u003c/code\u003e 或 \u003ccode\u003e4\u0027b1111\u003c/code\u003e 这种完全错误的数！","\u003cb\u003e方案 1（DMUX / 有效标志同步）\u003c/b\u003e：控制信号 \u003ccode\u003evalid/en\u003c/code\u003e 打两拍同步到目的端，在同步后的有效沿直接采样保持稳定的多 bit 数据总线（要求源端数据在握手完成前保持不变）。","\u003cb\u003e方案 2（格雷码转换）\u003c/b\u003e：适用于每次只增减 1 的连续计数器/地址指针（每次仅 1 bit 跳变，即使采偏也只可能是旧值或新值，不会出野值）。","\u003cb\u003e方案 3（异步 FIFO / 双口 RAM）\u003c/b\u003e：大吞吐量连续数据流跨时钟域的黄金标准方案。"],"followup":"静态配置寄存器（比如初始化配好后运行期间不再改变的多 bit 信号）跨时钟域需要加异步 FIFO 吗？（答：不需要！这类准静态配置信号（Quasi-Static）在逻辑使能之前早已稳定，做 CDC 检查时配置为静态豁免即可。）"},{"id":"DIG-11","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"异步 FIFO 的核心工作原理是什么？为什么读写指针必须转成格雷码再同步？","code":"gray = bin ^ (bin \u003e\u003e 1);","summary":"异步 FIFO 用双口 RAM 存数据，写指针在写时钟域、读指针在读时钟域，双方把指针转成格雷码后再打两拍同步给对方用来判断空满；格雷码每次仅 1 bit 变化，彻底避免多 bit 跨时钟域采出野值。","points":["\u003cb\u003e核心结构\u003c/b\u003e：Dual-Port RAM + 写地址/满标志产生逻辑（wclk 域）+ 读地址/空标志产生逻辑（rclk 域）+ 两组两级格雷码同步器。","\u003cb\u003e为什么必须格雷码\u003c/b\u003e：二进制指针递增（如 \u003ccode\u003e0111 -\u003e 1000\u003c/code\u003e）有多 bit 同时翻转，跨时钟域同步极易采到错误跳变值；而格雷码相邻数值\u003cb\u003e只有 1 bit 不同\u003c/b\u003e，即使那一 bit 出现亚稳态，最终稳定下来要么是旧指针、要么是新指针，绝不会跳到无关地址！","\u003cb\u003e“虚满/虚空”安全特性\u003c/b\u003e：由于同步延迟了 2 拍，读指针传到写域稍慢，可能导致写端误判“假满”（最多多等两拍不写），但\u003cb\u003e绝不会发生写覆盖（溢出）或读出无效数据（读空）\u003c/b\u003e，完全安全！"],"followup":"二进制转格雷码和格雷码转二进制的公式分别是什么？（答：二进制转格雷码：\u003ccode\u003eG = B ^ (B \u003e\u003e 1)\u003c/code\u003e；格雷码转二进制：最高位不变，从高位到低位逐位异或 \u003ccode\u003eB[i] = B[i+1] ^ G[i]\u003c/code\u003e。）"},{"id":"DIG-12","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"异步 FIFO 的空（empty）和满（full）标志是如何判断的？指针位宽为什么多 1 位？","code":"assign rempty = (rgray_next == rq2_wgray);\nassign wfull  = (wgray_next == {~wq2_rgray[ADDR_W:ADDR_W-1], wq2_rgray[ADDR_W-2:0]});","summary":"指针位宽比实际 RAM 地址多 1 位（最高位作折返圈数标志）：判空时格雷码全部位相等；判满时格雷码高两位相反、其余低位全部相等。","points":["\u003cb\u003e为什么多 1 位\u003c/b\u003e：深度为 2^N 的 RAM 地址只需 N 位，若读写指针都用 N 位，当 \u003ccode\u003ewptr == rptr\u003c/code\u003e 时无法区分是“空”还是“写套圈追上读导致满”；加上最高位 MSB 后，同圈相等为空，差一圈（MSB 相反、低 N 位相同）为满。","\u003cb\u003e格雷码判空（在读时钟域）\u003c/b\u003e：\u003ccode\u003ergray == wgray_sync\u003c/code\u003e（所有位完全相等）。","\u003cb\u003e格雷码判满（在写时钟域）\u003c/b\u003e：由于格雷码对称反射特性，二进制相差半圈（即 MSB 相反、其余相同）转成格雷码后对应\u003cb\u003e最高位 MSB 和次高位 MSB-1 都相反，其余低位全部相等\u003c/b\u003e！","\u003cb\u003e寄存器输出\u003c/b\u003e：工程上用下一拍格雷码 \u003ccode\u003ewgray_next\u003c/code\u003e / \u003ccode\u003ergray_next\u003c/code\u003e 比较后寄存输出 \u003ccode\u003ewfull\u003c/code\u003e / \u003ccode\u003erempty\u003c/code\u003e，避免组合逻辑毛刺。"],"followup":"空信号在哪个时钟域产生？满信号在哪个时钟域产生？（答：\u003cb\u003e空（empty）在读时钟域产生\u003c/b\u003e（把写指针同步到读域），用来立刻阻止读操作；\u003cb\u003e满（full）在写时钟域产生\u003c/b\u003e（把读指针同步到写域），用来立刻阻止写操作。）"},{"id":"DIG-13","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"异步 FIFO 深度为什么通常要求是 2 的幂次？如果不是 2 的幂次怎么处理？","code":"","summary":"因为普通格雷码只有在 2^N 长度处从最大值回绕到 0 时才满足首尾也仅差 1 bit（循环反射特性）；非 2^N 深度可通过截断对称区间或向上取整为 2^N 来解决。","points":["\u003cb\u003e回绕问题\u003c/b\u003e：以深度 6（二进制 0~5）为例，5 的格雷码是 \u003ccode\u003e111\u003c/code\u003e，回绕到 0（\u003ccode\u003e000\u003c/code\u003e）时有 3 个 bit 同时翻转，彻底破坏格雷码每次只变 1 bit 的前提！","\u003cb\u003e解决方法 1（最常用）\u003c/b\u003e：直接把深度向上取整到最近的 2 的幂次（如 6 改成 8），简单可靠且多出的 RAM 空间代价极小。","\u003cb\u003e解决方法 2（对称截断法，适用于任意偶数深度 2K）\u003c/b\u003e：从大于 2K 的 2^N 格雷码序列中，掐头去尾对称截出中间连续的 2K 个码值（例如 4-bit 格雷码去掉前 2 个和后 2 个，保留中间 12 个），利用格雷码上下对称性保证首尾仍只差 1 bit！"],"followup":"同步 FIFO 的深度也必须是 2 的幂次吗？（答：不需要！同步 FIFO 不涉及跨时钟域和格雷码，只需用计数器 \u003ccode\u003ecnt\u003c/code\u003e 记录当前元素个数，任意正整数深度都可以实现。）"},{"id":"DIG-14","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"同步 FIFO 实现空满判断有哪两种常见写法？各自优缺点是什么？","code":"// 写法1: 计数器法\nfull  = (cnt == DEPTH);\nempty = (cnt == 0);\n// 写法2: 扩展高位指针法(深度为2^N)\nempty = (wptr == rptr);\nfull  = (wptr[N] != rptr[N]) \u0026\u0026 (wptr[N-1:0] == rptr[N-1:0]);","summary":"常见有“元素计数器法”和“读写指针多扩 1 位法”；计数器法支持任意深度且方便生成 almost_full/almost_empty 水位线，扩位法省去独立计数器适合 2^N 深度。","points":["\u003cb\u003e计数器法（cnt）\u003c/b\u003e：只写不读 \u003ccode\u003ecnt+1\u003c/code\u003e，只读不写 \u003ccode\u003ecnt-1\u003c/code\u003e，同时读写或都不操作保持不变。优点是支持任意深度、极易实现 \u003ccode\u003ealmost_full\u003c/code\u003e / \u003ccode\u003ealmost_empty\u003c/code\u003e 和当前数据量查询。","\u003cb\u003e扩位指针法\u003c/b\u003e：读写指针位宽为 N+1 位，低 N 位作 RAM 寻址，最高位作绕圈标志；硬件更简洁，但要求深度是 2^N。","\u003cb\u003e写代码注意点\u003c/b\u003e：写保护 \u003ccode\u003ewr_en \u0026\u0026 !full\u003c/code\u003e、读保护 \u003ccode\u003erd_en \u0026\u0026 !empty\u003c/code\u003e（或者支持满时同时读写是否允许需按 Spec 明确）。"],"followup":"FWFT（First-Word Fall-Through，首字直通）FIFO 和普通 Standard FIFO 有什么区别？（答：Standard FIFO 必须先拉高 rd_en 下一拍才吐出数据；FWFT FIFO 只要非空，队头数据就已经提前呈现在 dout 端口上，rd_en 相当于确认取走并切到下一个数据，能省 1 拍读延迟。）"},{"id":"DIG-15","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"如何估算 FIFO 的最小深度？（经典背靠背突发计算题）","code":"最小深度 = 突发数据量 B - (突发写入总时间 T_wr × 读速率 R_rd)","summary":"永远按最恶劣场景（Worst Case：背靠背连续两个最大突发 Burst 紧挨着写入）计算写入总时间，再用“写入总量减去该时间内能读出的数据量”向上取整。","points":["\u003cb\u003e核心公式\u003c/b\u003e：设最大突发数据量为 \u003ccode\u003eB\u003c/code\u003e，写时钟频率 \u003ccode\u003ef_w\u003c/code\u003e，读时钟频率 \u003ccode\u003ef_r\u003c/code\u003e。写完 \u003ccode\u003eB\u003c/code\u003e 个数据耗时 \u003ccode\u003eT = B / f_w\u003c/code\u003e；在此期间读端能读走 \u003ccode\u003eR = T × f_r\u003c/code\u003e 个数据；因此 FIFO 至少需缓存 \u003ccode\u003eDepth \u003e= B - B × (f_r / f_w)\u003c/code\u003e。","\u003cb\u003e背靠背（Back-to-Back）陷阱\u003c/b\u003e：若题目说“每 100 拍最多写 80 个数据”（如前 20 拍闲、后 80 拍连续写，紧接着下个 100 拍前 80 拍又连续写），则最坏连续写入量 \u003cb\u003e\u003ccode\u003eB = 80 × 2 = 160\u003c/code\u003e\u003c/b\u003e，而不是 80！","\u003cb\u003e工程余量\u003c/b\u003e：异步 FIFO 还要加上同步延迟（2~3 拍空满传递延迟）导致的额外余量，最后再向上取整到 2 的幂次。"],"followup":"如果写频率 100MHz、读频率 80MHz，每次突发写 100 个数据（非背靠背），且每拍读写位宽相同，FIFO 最小深度是多少？（答：写耗时 100/100M = 1us，期间读出 1us × 80M = 80 个，最小深度 = 100 - 80 = 20；如果是异步 FIFO 取 2 的幂次选 32。）"},{"id":"DIG-16","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"同步复位、异步复位、异步复位同步释放三者有何区别？请写出“异步复位同步释放”代码。","code":"always @(posedge clk or negedge rst_n_async) begin\n  if (!rst_n_async) {rst_sync_n, rst_meta_n} \u003c= 2\u0027b00;\n  else              {rst_sync_n, rst_meta_n} \u003c= {rst_meta_n, 1\u0027b1};\nend","summary":"同步复位无亚稳态但依赖时钟；纯异步复位随时生效但撤离时易违反 Recovery/Removal 产生亚稳态；“异步复位、同步释放”集两者之长，是 ASIC 标准写法。","points":["\u003cb\u003e同步复位\u003c/b\u003e：只在时钟沿采样复位，抗复位毛刺、无异步撤离亚稳态；缺点是要求复位脉冲宽度大于一个时钟周期，且芯片上电时钟还没起振时无法复位，还会多消耗组合逻辑或专用同步复位端。","\u003cb\u003e纯异步复位\u003c/b\u003e：不依赖时钟、上电立即可复位；缺点是复位撤离（0-\u003e1）瞬间与时钟沿异步，极易违背 Recovery/Removal 导致部分触发器退出复位、部分还没退出，系统状态撕裂！","\u003cb\u003e异步复位同步释放\u003c/b\u003e：用两级触发器把外部异步复位信号同步一下——复位拉低时立即异步生效，复位拉高撤离时同步到时钟沿后再释放给内部所有逻辑，兼顾快速复位与安全撤离。"],"followup":"异步复位同步释放的电路里，输入端接死 1\u0027b1 是怎么实现同步释放的？（答：当 \u003ccode\u003erst_n_async\u003c/code\u003e 变 0 时两级 FF 立即异步清零输出 0；当 \u003ccode\u003erst_n_async\u003c/code\u003e 撤离变 1 时，经过 2 个时钟上升沿把 \u003ccode\u003e1\u0027b1\u003c/code\u003e 打到 \u003ccode\u003erst_sync_n\u003c/code\u003e 输出，从而严格对齐时钟沿释放。）"},{"id":"DIG-17","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"什么是 Recovery Time（恢复时间）和 Removal Time（去除时间）？","code":"","summary":"它们分别是异步复位/置位信号撤离（De-assertion）相对于时钟有效沿的“建立时间”和“保持时间”。","points":["\u003cb\u003eRecovery Time（恢复时间）\u003c/b\u003e：异步复位信号\u003cb\u003e撤离（变无效）之后\u003c/b\u003e，到下一个有效时钟沿到来之前，必须提前留出的最短稳定时间（类比 Setup Time）。","\u003cb\u003eRemoval Time（去除时间）\u003c/b\u003e：有效时钟沿到来之后，异步复位信号在\u003cb\u003e撤离之前\u003c/b\u003e必须继续保持有效的最短时间（类比 Hold Time）。","\u003cb\u003e违例后果\u003c/b\u003e：如果复位撤离落在 Recovery/Removal 窗口内，触发器输出同样会进入亚稳态——这正是需要“异步复位、同步释放”的根本原因。"],"followup":"异步复位有效拉低（Assertion）的时候需要检查 Recovery/Removal 吗？（答：不需要！拉低进入复位本身就是强制置位/清零操作，只有复位撤离（De-assertion）回到正常工作态时才存在与时钟沿的竞争。）"},{"id":"DIG-18","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"Moore 状态机和 Mealy 状态机的区别是什么？为什么工程上推荐三段式状态机？","code":"","summary":"Moore 输出只取决于当前状态（延迟多一拍但无输入毛刺）；Mealy 输出取决于当前状态和当前输入（响应快一拍但易传毛刺）。三段式兼顾可读性、无毛刺和好时序。","points":["\u003cb\u003eMoore vs Mealy\u003c/b\u003e：Moore 型输出仅是现态函数，天然与输入隔离；Mealy 型输出与当前输入直连，往往能少用一个状态且早一拍输出，但输入毛刺会直接反映到输出。","\u003cb\u003e一段式\u003c/b\u003e：状态转移和输出全写在一个时序 always 块里，逻辑混乱难维护。","\u003cb\u003e二段式\u003c/b\u003e：第 1 段时序块更新现态，第 2 段组合块算次态和输出；缺点是输出为组合逻辑，容易产生毛刺且不利于对外时序收敛。","\u003cb\u003e三段式（最推荐）\u003c/b\u003e：1）时序块：\u003ccode\u003ecur_state \u003c= next_state\u003c/code\u003e；2）组合块：计算 \u003ccode\u003enext_state\u003c/code\u003e；3）时序块：根据 \u003ccode\u003enext_state\u003c/code\u003e（或 \u003ccode\u003ecur_state\u003c/code\u003e）寄存输出，彻底消除输出毛刺，逻辑清晰。"],"followup":"三段式状态机里，第三段时序输出为什么常常用 next_state 做判断而不是 cur_state？（答：如果用 \u003ccode\u003ecur_state\u003c/code\u003e 寄存输出，输出会比状态晚一拍；用 \u003ccode\u003enext_state\u003c/code\u003e 寄存输出，可以在时钟沿到来时让输出与新状态同步生效，既无毛刺又不额外多延一拍！）"},{"id":"DIG-19","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"状态机编码方式（Binary、Gray、One-Hot）各自有什么优缺点？怎么选？","code":"","summary":"Binary 省触发器但译码复杂；Gray 邻态仅变 1 bit 功耗低；One-Hot 触发器多但译码极简、速度快，最适合 FPGA 和中小型高速状态机。","points":["\u003cb\u003e二进制编码（Binary）\u003c/b\u003e：N 个状态只需 log2(N) 个触发器，最省寄存器，但状态译码组合逻辑较深，多 bit 翻转易产生毛刺和较高动态功耗。","\u003cb\u003e格雷码（Gray）\u003c/b\u003e：相邻顺序跳转状态只有 1 bit 变化，翻转功耗低、毛刺少，适合线性顺次跳转的状态机（如计数器型 FSM）。","\u003cb\u003e独热码（One-Hot）\u003c/b\u003e：N 个状态用 N 个触发器，每个状态只有 1 位为 1；判断状态只需看单个 bit，\u003cb\u003e组合逻辑极浅、跑得最快\u003c/b\u003e；非常适合触发器资源极其丰富的 FPGA（一般状态数在 4~24 个时首选）。"],"followup":"独热码状态机如果因为干扰跳进了非法状态（比如全 0 或两个 1）怎么办？（答：在 case 块中必须写明 \u003ccode\u003edefault: next_state = IDLE;\u003c/code\u003e，并在综合时注意避免工具把 default 当成死代码优化掉，确保自恢复。）"},{"id":"DIG-20","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"什么是组合逻辑的竞争冒险（毛刺）？怎么消除？","code":"","summary":"同一信号经不同延时路径到达同一逻辑门（竞争），导致输出瞬间产生尖峰脉冲（冒险/毛刺）；在同步数字电路中，最主要靠触发器打一拍（同步采样）消除，也可通过卡诺图加冗余项。","points":["\u003cb\u003e常见类型\u003c/b\u003e：1）静态冒险（本应保持 1 却短暂跌到 0，如 \u003ccode\u003eA + ~A\u003c/code\u003e；或本应 0 却跳到 1，如 \u003ccode\u003eA \u0026 ~A\u003c/code\u003e）；2）动态冒险（单次跳变时振荡多次）。","\u003cb\u003e消除方法 1（同步设计，最常用）\u003c/b\u003e：在组合逻辑输出端加\u003cb\u003e触发器（DFF）同步寄存\u003c/b\u003e，只要毛刺在 Setup 时间之前稳定下来，触发器就根本采不到毛刺！","\u003cb\u003e消除方法 2（代数/卡诺图加冗余项）\u003c/b\u003e：如 \u003ccode\u003eY = AB + ~AC\u003c/code\u003e 存在静态 1 冒险，加上冗余项 \u003ccode\u003eBC\u003c/code\u003e 变成 \u003ccode\u003eAB + ~AC + BC\u003c/code\u003e 即可消除。","\u003cb\u003e消除方法 3（格雷码）\u003c/b\u003e：让输入每次只变 1 bit，从源头杜绝多路同时跳变竞争。"],"followup":"组合逻辑产生的毛刺什么时候最危险、绝对不能放任不管？（答：当它被直接用作\u003cb\u003e时钟信号、异步复位/置位信号、锁存器使能信号\u003c/b\u003e或\u003cb\u003e跨时钟域源信号\u003c/b\u003e时极度危险！这些信号必须全部由触发器干净输出。）"},{"id":"DIG-21","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"Verilog 中 == 与 ===、case 与 casez/casex 有什么区别？","code":"","summary":"== 遇到 X/Z 返回 X（四态逻辑相等），=== 连同 X/Z 按字面精确比较只返回 0 或 1（常用于验证）；case 严格匹配四态，casez 把 Z/? 当无关项，casex 把 X/Z/? 都当无关项。","points":["\u003cb\u003e== vs ===\u003c/b\u003e：\u003ccode\u003e4\u0027b10x0 == 4\u0027b10x0\u003c/code\u003e 结果是 \u003ccode\u003e1\u0027bx\u003c/code\u003e（在 if 里被当作假！）；而 \u003ccode\u003e===\u003c/code\u003e（全等）结果是 \u003ccode\u003e1\u0027b1\u003c/code\u003e。\u003ccode\u003e===\u003c/code\u003e 不可综合，专用于 Testbench 精确查 X/Z 态。","\u003cb\u003ecase / casez / casex\u003c/b\u003e：\u003ccode\u003ecase\u003c/code\u003e 逐位精确匹配（包括 X 和 Z）；\u003ccode\u003ecasez\u003c/code\u003e 忽略 \u003ccode\u003ez\u003c/code\u003e 和 \u003ccode\u003e?\u003c/code\u003e（适合写优先级编码器，如 \u003ccode\u003e4\u0027b1???\u003c/code\u003e）；\u003ccode\u003ecasex\u003c/code\u003e 同时忽略 \u003ccode\u003ex\u003c/code\u003e、\u003ccode\u003ez\u003c/code\u003e 和 \u003ccode\u003e?\u003c/code\u003e。"],"followup":"在 Testbench 里如果用 if (sig == 1\u0027bx) 想判断信号是不是 X 态，能生效吗？（答：绝对不行！\u003ccode\u003esig == 1\u0027bx\u003c/code\u003e 永远返回 \u003ccode\u003ex\u003c/code\u003e，在 if 里当假处理！必须用 \u003ccode\u003esig === 1\u0027bx\u003c/code\u003e 或 SV 的 \u003ccode\u003e$isunknown(sig)\u003c/code\u003e。）"},{"id":"DIG-22","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"为什么 RTL 中尽量不要用 casex？综合指令 full_case / parallel_case 有什么隐患？","code":"","summary":"casex 会把仿真中的未知 X 态当通配符匹配进某个有效分支，掩盖未初始化 Bug 造成前后仿不一致；full_case/parallel_case 同样会导致综合网表与 RTL 仿真行为不一致。","points":["\u003cb\u003ecasex 的大坑\u003c/b\u003e：复位异常导致选择信号为 \u003ccode\u003eX\u003c/code\u003e 时，\u003ccode\u003ecasex\u003c/code\u003e 会直接命中第一条分支，让 X 态凭空消失变成合法输出，掩盖严重 Bug；建议用 \u003ccode\u003ecasez\u003c/code\u003e 并只在分支项里写 \u003ccode\u003e?\u003c/code\u003e，不要在待测表达式里出现 Z。","\u003cb\u003efull_case / parallel_case 隐患\u003c/b\u003e：这是给综合工具的注释指令（\u003ccode\u003e// synopsys full_case\u003c/code\u003e），\u003cb\u003e仿真器根本不看注释\u003c/b\u003e！导致 RTL 仿真按原逻辑跑、综合网表按注释简化优化，造成极其难查的前后仿不一致（Simulation-Synthesis Mismatch）。","\u003cb\u003eSV 替代方案\u003c/b\u003e：SystemVerilog 引入了 \u003ccode\u003eunique case\u003c/code\u003e / \u003ccode\u003epriority case\u003c/code\u003e，既指导综合又在仿真时自动检查重叠/遗漏分支并报 Warning。"],"followup":"unique case 如果发现两个分支同时匹配，或者一个分支都没匹配上，仿真器会做什么？（答：仿真器会直接报运行时 Warning/Error，帮你尽早暴露逻辑覆盖漏洞！）"},{"id":"DIG-23","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"偶数分频和奇数（50% 占空比）分频的电路实现思路是什么？","code":"// 3分频50%占空比思路:\n// posedge clk 计数 0,1,2 -\u003e clk_p (占空比 1/3 或 2/3)\n// negedge clk 计数 0,1,2 -\u003e clk_n (延半拍)\n// clk_out = clk_p | clk_n (高电平1.5拍, 占空比50%)","summary":"偶数 N 分频只需计数器数到 N/2-1 时翻转输出时钟；奇数 N 分频实现 50% 占空比，需分别用上升沿和下降沿产生两个相差半周期的分频信号，再做或（或与）运算。","points":["\u003cb\u003e偶数 N 分频\u003c/b\u003e：计数器从 \u003ccode\u003e0\u003c/code\u003e 数到 \u003ccode\u003eN/2 - 1\u003c/code\u003e 归零并翻转 \u003ccode\u003eclk_div \u003c= ~clk_div\u003c/code\u003e，天然 50% 占空比。","\u003cb\u003e奇数 N 分频（50% 占空比）\u003c/b\u003e：设 \u003ccode\u003eN = 2k + 1\u003c/code\u003e：1）上升沿计数 \u003ccode\u003e0..N-1\u003c/code\u003e，在 \u003ccode\u003e0..(k-1)\u003c/code\u003e（共 k 拍）拉高生成 \u003ccode\u003eclk_p\u003c/code\u003e（高占 k/N）；2）下降沿同样生成滞后半拍的 \u003ccode\u003eclk_n\u003c/code\u003e；3）将 \u003ccode\u003eclk_p | clk_n\u003c/code\u003e 相或，高电平宽度正好变成 \u003ccode\u003ek + 0.5 = N/2\u003c/code\u003e 拍！","\u003cb\u003e工程提醒\u003c/b\u003e：在 ASIC/FPGA 中尽量不要拿普通组合逻辑分频时钟直接当主时钟，更推荐生成\u003cb\u003e单周期时钟使能脉冲（clk_en）\u003c/b\u003e配合主时钟工作，或者用 PLL/MMCM。"],"followup":"如果手撕一个 5 分频（50% 占空比），用相或（|）还是相与（\u0026）时，clk_p 高电平应该占几拍？（答：用 \u003ccode\u003e|\u003c/code\u003e 时，\u003ccode\u003eclk_p\u003c/code\u003e 高电平占 2 拍（低 3 拍），相或延展半拍变成 2.5 拍高；用 \u003ccode\u003e\u0026\u003c/code\u003e 时，\u003ccode\u003eclk_p\u003c/code\u003e 高电平占 3 拍，相与砍掉半拍也变成 2.5 拍高！）"},{"id":"DIG-24","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"如何手撕一个上升沿、下降沿和双边沿检测电路？","code":"always @(posedge clk or negedge rst_n) begin\n  if (!rst_n) din_d \u003c= 1\u0027b0;\n  else        din_d \u003c= din;\nend\nassign pos_edge =  din \u0026 ~din_d;\nassign neg_edge = ~din \u0026  din_d;\nassign any_edge =  din ^  din_d;","summary":"用触发器把输入信号延迟一拍（din_d），再与当前信号（din）做逻辑组合：上升沿 din \u0026 ~din_d，下降沿 ~din \u0026 din_d，双边沿 din ^ din_d。","points":["\u003cb\u003e核心原理\u003c/b\u003e：通过比较“当前值”和“上一拍的值”是否从 0-\u003e1 或 1-\u003e0 变化，输出宽度为 1 个时钟周期的指示脉冲。","\u003cb\u003e异步输入注意\u003c/b\u003e：如果 \u003ccode\u003edin\u003c/code\u003e 来自异步时钟域或外部按键，必须\u003cb\u003e先打两拍同步（d1, d2）再打一拍做边沿检测（d2 \u0026 ~d3）\u003c/b\u003e，绝对不能直接拿异步原始信号 \u003ccode\u003edin\u003c/code\u003e 做组合运算！"],"followup":"上面代码生成的 pos_edge 是组合逻辑输出，如果在复位撤离瞬间 din 恰好为 1，会产生一个假上升沿脉冲吗？（答：会的！因为复位时 \u003ccode\u003edin_d=0\u003c/code\u003e，复位一结束如果 \u003ccode\u003edin=1\u003c/code\u003e，就会立刻出现一拍 \u003ccode\u003epos_edge=1\u003c/code\u003e。若要避免，复位时可把 \u003ccode\u003edin_d\u003c/code\u003e 初始化为信号常态电平，或在复位后屏蔽首拍。）"},{"id":"DIG-25","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"如何设计无毛刺时钟切换电路（Glitch-Free Clock Mux）？","code":"","summary":"绝不能直接用 assign clk_out = sel ? clk1 : clk0；必须为两路时钟分别加入同步使能控制和互相反馈互锁（交叉反馈 + 下降沿锁存），确保前一路时钟完全拉低关断后，才打开另一路时钟。","points":["\u003cb\u003e直接 MUX 为什么有毛刺\u003c/b\u003e：\u003ccode\u003esel\u003c/code\u003e 切换时刻与两路时钟边沿异步，极易把高电平切一半，产生极窄的“矮脉冲（Glitch）”，导致下游电路时序崩坏。","\u003cb\u003e无毛刺结构（针对异步双时钟）\u003c/b\u003e：1）每一路时钟的使能端输入为 \u003ccode\u003esel \u0026 ~另一路已生效使能\u003c/code\u003e（交叉反馈，确保“先关后开”）；2）在各自时钟域内用\u003cb\u003e两级上升沿触发器\u003c/b\u003e消除 sel 跨时钟域亚稳态；3）最后加一级\u003cb\u003e下降沿触发器\u003c/b\u003e锁存使能再与本路时钟相与，保证只在时钟低电平期间开关，两路相或输出 \u003ccode\u003eclk_out\u003c/code\u003e。"],"followup":"为什么最后一级必须用下降沿触发器（或低电平 Latch）去控制时钟门控？（答：在时钟下降沿（进入低电平期间）才改变门控使能，确保在时钟高电平期间使能信号绝不跳变，从而绝不会切出半截高电平毛刺！）"},{"id":"DIG-26","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"流水线（Pipeline）和并行处理（Parallel）有什么区别？各有什么代价？","code":"","summary":"流水线是在时间上切分长组合路径（插寄存器），大幅提高主频和吞吐率，代价是增加单笔数据延迟（Latency）；并行是在空间上复制多份硬件同时算，不提主频但成倍提吞吐，代价是面积和功耗翻倍。","points":["\u003cb\u003e流水线（面积换速度/频率）\u003c/b\u003e：把关键路径拆成 N 段，每段延时约 1/N，最高工作频率接近提升 N 倍；满流水后每拍都能吐出一个结果（吞吐率大增），但单笔数据从进到出的绝对时间略微增加（多了 N-1 个寄存器的 T_cq + T_setup）。","\u003cb\u003e并行（面积换吞吐）\u003c/b\u003e：复制 M 份处理单元同时吃 M 份数据，吞吐率提升 M 倍，单笔延迟不变，但面积/功耗约增 M 倍。","\u003cb\u003e结合使用\u003c/b\u003e：高性能芯片（GPU/NPU/网络芯片）通常“既做深流水提频率，又做多通道并行提带宽”。"],"followup":"插流水线有没有上限？是不是切得越细越好？（答：不是！切得越细，寄存器自身的 \u003ccode\u003eT_cq + T_setup\u003c/code\u003e 占比越大，且时钟树功耗、面积和分支预测失败/流水线冲刷（Flush）的代价急剧上升。）"},{"id":"DIG-27","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P0","title":"什么是乒乓操作（Ping-Pong Buffer）？它解决什么问题？","code":"","summary":"用两块独立的存储区（RAM A 和 RAM B）交替轮流进行“写入”和“读出处理”，实现数据流的无缝连续吞吐，消除读写冲突与停顿。","points":["\u003cb\u003e工作流程\u003c/b\u003e：第 1 帧周期，上游往 RAM A 写数据，同时下游处理 RAM B 里已有的上一帧数据；第 2 帧周期通过输入/输出选择开关瞬间互换——上游写 RAM B，下游读 RAM A。","\u003cb\u003e核心价值\u003c/b\u003e：1）\u003cb\u003e无缝缓冲\u003c/b\u003e，让低速模块可以连续吃进高速数据流（或解决单口 RAM 不能同时读写的问题）；2）用面积（双倍 Buffer）换取零停顿的高吞吐率。","\u003cb\u003e常见应用\u003c/b\u003e：视频帧缓存、DMA 描述符切换、网络报文收发、AI 加速器片上权重/特征图预取。"],"followup":"乒乓操作中，如果下游处理一帧的速度比上游写入一帧的速度慢，会发生什么？（答：会出现覆写丢帧！必须保证下游处理单帧的时间 \u003c= 上游写入单帧的时间，否则需要引入反压（Backpressure）或扩大缓冲队列。）"},{"id":"DIG-28","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"固定优先级仲裁器（Fixed Priority）和轮询仲裁器（Round-Robin）的区别及实现思路？","code":"// 固定优先级(低位优先)经典一行技巧:\ngrant = req \u0026 (~req + 1\u0027b1);","summary":"固定优先级按预设顺序授权（简单但低优先级可能“饿死”）；轮询仲裁器把刚刚获授权的通道降到最低优先级，保证所有请求者公平获得服务、永不饥饿。","points":["\u003cb\u003e固定优先级（Fixed Priority）\u003c/b\u003e：经典一行位运算 \u003ccode\u003egrant = req \u0026 (~req + 1)\u003c/code\u003e（即 \u003ccode\u003ereq \u0026 (-req)\u003c/code\u003e），瞬间提取出最低位的 1！缺点是高优先级持续请求时低优先级永远得不到服务（Starvation）。","\u003cb\u003e轮询仲裁（Round-Robin）\u003c/b\u003e：用一个 \u003ccode\u003emask\u003c/code\u003e 屏蔽掉“上一次获胜者及它之前的位”，先对 \u003ccode\u003emasked_req = req \u0026 mask\u003c/code\u003e 做固定优先级仲裁；若掩码后无请求（全 0），则回绕到原始 \u003ccode\u003ereq\u003c/code\u003e 做固定优先级仲裁！","\u003cb\u003e权重轮询（WRR）\u003c/b\u003e：给各通道配权重计数器，兼顾带宽分配比例与防饥饿。"],"followup":"请口述一下 req = 4\u0027b1010 时，req \u0026 (~req + 1) 的计算过程。（答：\u003ccode\u003e~req = 0101\u003c/code\u003e，\u003ccode\u003e~req + 1 = 0110\u003c/code\u003e，\u003ccode\u003e1010 \u0026 0110 = 0010\u003c/code\u003e，正好只保留了最低位的那个 1！）"},{"id":"DIG-29","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"Valid/Ready 握手中如果直接透传会有什么时序问题？怎么用打拍（Register Slice / Skid Buffer）切路径？","code":"","summary":"valid 走正向、ready 走反向，多级串联直接透传会形成极长组合逻辑链（尤其 ready 反向组合路径）；用 Skid Buffer（2 深度微型缓冲）可以把 valid/data 和 ready 的组合路径全部切在寄存器边界上。","points":["\u003cb\u003e仅打拍 valid/data（Forward Slice）\u003c/b\u003e：只切断正向 \u003ccode\u003evalid/data\u003c/code\u003e 组合路径，但 \u003ccode\u003eready\u003c/code\u003e 仍是组合反馈（\u003ccode\u003eready_in = !valid_out || ready_out\u003c/code\u003e）。","\u003cb\u003e打拍 ready（Skid Buffer / Backward Slice）\u003c/b\u003e：如果对 \u003ccode\u003eready\u003c/code\u003e 也打一拍，上游晚一拍才看到 \u003ccode\u003eready=0\u003c/code\u003e，会多发出一拍数据！因此必须多加一个\u003cb\u003e旁路缓冲寄存器（Skid Reg）\u003c/b\u003e临时兜住这多出来的一拍数据，既不丢数、满带宽（无气泡），又彻底切断了前后向所有组合路径！"],"followup":"如果简单地把 valid 和 ready 都各自打一拍（不加 Skid Buffer），会发生什么？（答：要么丢数据，要么为了不丢数据只能隔一拍发一次（带宽腰斩成 50%），这就是必须用 Skid Buffer 的原因。）"},{"id":"DIG-30","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"为什么硬件都用补码表示有符号数？如何判断两个补码相加是否溢出？","code":"overflow = (a[N-1] == b[N-1]) \u0026\u0026 (sum[N-1] != a[N-1]);\n// 或双符号位判断: overflow = c_in_msb ^ c_out_msb;","summary":"补码把减法统一成加法、消除了 +0/-0 歧义，极大简化 ALU 硬件；溢出判断法则为“同号相加结果异号”或“符号位进位 != 最高数值位进位”。","points":["\u003cb\u003e补码优势\u003c/b\u003e：1）\u003ccode\u003eA - B = A + (-B)\u003c/code\u003e，一套加法器搞定加减法；2）0 有唯一编码（全 0），多表示一个最小负数（如 8 位范围 -128 ~ +127）。","\u003cb\u003e溢出判断 1（符号对比法）\u003c/b\u003e：正 + 正得负，或负 + 负得正（异号相加永远不会溢出）。","\u003cb\u003e溢出判断 2（双符号位法 / 进位异或法）\u003c/b\u003e：将两操作数符号位多扩 1 位相加，若结果的最高两位符号位不同（\u003ccode\u003e01\u003c/code\u003e 正溢、\u003ccode\u003e10\u003c/code\u003e 负溢）即溢出；等价于最高位进出位异或 \u003ccode\u003eC_out ^ C_in\u003c/code\u003e。"],"followup":"8 位有符号数相加，如果不想溢出，结果位宽至少需要几位？（答：9 位！做加法前先把两个 8 位数符号位扩展成 9 位 \u003ccode\u003e{a[7], a} + {b[7], b}\u003c/code\u003e，就不会发生溢出。）"},{"id":"DIG-31","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"Verilog 中 parameter、localparam 和 `define 有什么区别？","code":"","summary":"`define 是全局预编译宏替换（跨文件生效，易命名污染）；parameter 是模块局部常量，例化时可从外部覆写；localparam 是模块内部私有常量，外部不可修改。","points":["\u003cb\u003e`define\u003c/b\u003e：作用域从定义处直到整个编译结束（全局有效），没有类型检查，常用于条件编译开关（\u003ccode\u003e`ifdef\u003c/code\u003e）或全局路径宏。","\u003cb\u003eparameter\u003c/b\u003e：作用域仅限本模块/类，在模块例化时可通过 \u003ccode\u003e#(WIDTH=32)\u003c/code\u003e 动态配置不同实例的位宽/深度。","\u003cb\u003elocalparam\u003c/b\u003e：作用域仅限本模块内部，\u003cb\u003e不能\u003c/b\u003e在例化时被外部改写，常用来定义状态机状态编码或由 parameter 推导出来的内部位宽（如 \u003ccode\u003elocalparam ADDR_W = $clog2(DEPTH);\u003c/code\u003e）。"],"followup":"为什么状态机编码推荐用 localparam（或 SV 的 enum）而不用 parameter？（答：防止别人在例化模块时不小心通过参数列表把内部状态编码给覆盖改乱了。）"},{"id":"DIG-32","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"芯片功耗由哪几部分组成？RTL 级有哪些常见的低功耗设计方法？","code":"P_total = P_dynamic + P_static\nP_dynamic = α · C · V² · f + P_short","summary":"总功耗 = 动态功耗（翻转功耗 αCV²f + 短路功耗）+ 静态功耗（漏电流功耗）；RTL 级核心通过减少无效翻转（如门控时钟、操作数隔离）来降动态功耗。","points":["\u003cb\u003e动态功耗公式\u003c/b\u003e：\u003ccode\u003eP = α · C · V² · f\u003c/code\u003e（α 翻转率、C 负载电容、V 供电电压、f 时钟频率），其中\u003cb\u003e降电压（DVFS）\u003c/b\u003e收益最大（平方级）。","\u003cb\u003eRTL 低功耗常见手段\u003c/b\u003e：1）\u003cb\u003e门控时钟（Clock Gating）\u003c/b\u003e：模块空闲时关掉时钟，省去时钟树和寄存器翻转功耗（收益最大）；2）\u003cb\u003e操作数隔离（Operand Isolation）\u003c/b\u003e：当乘法器/ALU 输出不被使用时，锁住其输入不随总线乱跳；3）\u003cb\u003e格雷码/独热码\u003c/b\u003e降低翻转率；4）\u003cb\u003e多电压域 / 电源关断（Power Gating）\u003c/b\u003e降静态漏电。"],"followup":"先进工艺（如 5nm/3nm）下，静态功耗占比为什么越来越高？（答：晶体管栅极氧化层极薄、阈值电压降低，导致亚阈值漏电流和栅极隧穿漏电流急剧增大，芯片即使不翻转也会持续漏电，因此必须用 Power Gating 断电和 HVT 单元控漏电。）"},{"id":"DIG-33","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"什么是门控时钟（ICG）？为什么不能直接用 assign gclk = clk \u0026 en？","code":"","summary":"ICG（Integrated Clock Gating）是工艺库提供的专用无毛刺时钟门控单元（内部含低电平透明 Latch + 与门）；直接用 clk \u0026 en 会在 en 跳变时把时钟切出毛刺或窄脉冲。","points":["\u003cb\u003e直接与门（clk \u0026 en）的危害\u003c/b\u003e：如果 \u003ccode\u003een\u003c/code\u003e 在 \u003ccode\u003eclk=1\u003c/code\u003e 期间变化（哪怕是带一点组合毛刺或延时偏斜），输出 \u003ccode\u003egclk\u003c/code\u003e 会出现虚假上升沿/矮脉冲，导致下游触发器误触发或违背最小脉宽要求。","\u003cb\u003eICG 工作原理\u003c/b\u003e：\u003ccode\u003een\u003c/code\u003e 先经过一个\u003cb\u003e低电平有效 Latch\u003c/b\u003e（\u003ccode\u003eclk=0\u003c/code\u003e 时透明通过，\u003ccode\u003eclk=1\u003c/code\u003e 时锁死保持），锁存后的 \u003ccode\u003een_lat\u003c/code\u003e 再和 \u003ccode\u003eclk\u003c/code\u003e 相与。这样在 \u003ccode\u003eclk=1\u003c/code\u003e 期间 \u003ccode\u003een_lat\u003c/code\u003e 绝对不动，彻底杜绝毛刺！","\u003cb\u003eRTL 写法\u003c/b\u003e：现代综合工具（DC）能自动识别 \u003ccode\u003eif (en) q \u003c= d;\u003c/code\u003e 并在满足条件时自动插入 ICG，无需手写与门。"],"followup":"ICG 内部的 Latch 需要检查什么时序？（答：需要在 \u003ccode\u003eclk\u003c/code\u003e 上升沿之前检查 \u003ccode\u003een\u003c/code\u003e 到达 Latch 的建立/保持时间（Clock Gating Setup/Hold Check），防止上升沿瞬间锁存错值。）"},{"id":"DIG-34","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"手撕序列检测器（如检测 1011）：重叠检测与非重叠检测有什么区别？","code":"// 移位寄存器极简写法(自动支持重叠检测):\nalways @(posedge clk or negedge rst_n)\n  if (!rst_n) shreg \u003c= 4\u0027b0;\n  else        shreg \u003c= {shreg[2:0], din};\nassign hit = (shreg == 4\u0027b1011);","summary":"检测输入 1011011 时，重叠检测会复用末尾的“1”作为下一个序列的开头（触发 2 次），非重叠检测匹配后直接清零回到 IDLE（只触发 1 次）。","points":["\u003cb\u003eFSM 实现（1011）\u003c/b\u003e：状态 S0(IDLE) -\u003e S1(1) -\u003e S2(10) -\u003e S3(101) -\u003e S4(1011)。","\u003cb\u003e关键跳转差异（以 S4 收到下一 bit 为例）\u003c/b\u003e：若为\u003cb\u003e重叠检测\u003c/b\u003e，S4 的末尾已是 \u003ccode\u003e1\u003c/code\u003e，若此时输入 \u003ccode\u003e0\u003c/code\u003e 应跳回 \u003ccode\u003eS2(10)\u003c/code\u003e，输入 \u003ccode\u003e1\u003c/code\u003e 跳回 \u003ccode\u003eS1(1)\u003c/code\u003e；若为\u003cb\u003e非重叠检测\u003c/b\u003e，匹配完后输入 \u003ccode\u003e0\u003c/code\u003e 回 \u003ccode\u003eS0\u003c/code\u003e，输入 \u003ccode\u003e1\u003c/code\u003e 回 \u003ccode\u003eS1\u003c/code\u003e。","\u003cb\u003e移位寄存器妙招\u003c/b\u003e：如果是\u003cb\u003e重叠检测\u003c/b\u003e，用 4 位移位寄存器 + 比较器只需 5 行代码，比状态机简单且不易画错跳转！"],"followup":"如果是非重叠检测，还能只用简单的 4 位移位寄存器直接比较吗？（答：直接比较会变成重叠检测；若非重叠，需要在检测到 hit 后额外加一个 2-bit 计数器（清零重新凑满 4 拍）或直接用 FSM 实现更清晰。）"},{"id":"DIG-35","module":"DIGITAL","moduleName":"数电 \u0026 Verilog","priority":"P1","title":"`timescale 1ns/1ps 中两个参数分别是什么意思？多文件 timescale 混用会出什么坑？","code":"`timescale 1ns / 1ps  // 时间单位 / 时间精度","summary":"前面是时间单位（#1 代表 1ns），后面是时间精度（仿真器能分辨的最小时间步长，决定 #1.2345 的四舍五入精度）；精度不能大于单位。","points":["\u003cb\u003e示例\u003c/b\u003e：在 \u003ccode\u003e`timescale 1ns/1ps\u003c/code\u003e 下，\u003ccode\u003e#5\u003c/code\u003e 是 5ns，\u003ccode\u003e#1.2346\u003c/code\u003e 会按 1ps（0.001ns）四舍五入成 1.235ns。","\u003cb\u003e多文件混用大坑\u003c/b\u003e：\u003ccode\u003e`timescale\u003c/code\u003e 是按编译文件顺序生效的编译指令！如果文件 A 写了 \u003ccode\u003e1ns/1ps\u003c/code\u003e，紧接着编译的文件 B 没写 \u003ccode\u003e`timescale\u003c/code\u003e，文件 B 会继承文件 A 的设置；若文件 C 改成了 \u003ccode\u003e10ns/1ns\u003c/code\u003e，整个仿真的全局精度取所有文件中\u003cb\u003e最细的精度\u003c/b\u003e（会拖慢仿真速度），而漏写 timescale 的文件延时可能会莫名放大 10 倍！","\u003cb\u003eSV 现代替代\u003c/b\u003e：推荐在 module/package 内部用 \u003ccode\u003etimeunit 1ns; timeprecision 1ps;\u003c/code\u003e，作用域仅限当前模块，彻底消除编译顺序依赖。"],"followup":"时间精度设得越细（比如 1fs）越好吗？（答：不好！仿真器内部所有延时都以全局最细精度为最小刻度，设成 1fs 会显著拖慢仿真运行速度并增大波形文件体积。）"},{"id":"BUS-01","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AMBA 总线家族（APB、AHB、AXI）各自的定位和典型应用场景是什么？","code":"","summary":"APB 面向低速低功耗外设配置；AHB 面向中等性能单主/多主片上共享总线；AXI 面向高性能、高带宽、多主乱序流水线系统互联。","points":["\u003cb\u003eAPB（Advanced Peripheral Bus）\u003c/b\u003e：非流水线、无 Burst、信号极简、功耗极低；用于 UART/I2C/SPI/Timer/GPIO 及各高速 IP 的\u003cb\u003e控制状态寄存器（CSR）配置通道\u003c/b\u003e。","\u003cb\u003eAHB（Advanced High-performance Bus）\u003c/b\u003e：两级流水线（地址相 + 数据相），支持 Burst 和多主仲裁，但读写共享同一套地址线、不支持乱序；常用于 MCU（如 Cortex-M）主总线。","\u003cb\u003eAXI（Advanced eXtensible Interface）\u003c/b\u003e：5 个完全独立的读写通道，支持 Outstanding、乱序（Out-of-Order）、非对齐传输和 Burst；是现代 SoC（CPU/GPU/DMA/DDR 控制器）的高速骨干互联标准。"],"followup":"一颗典型 SoC 里，一个高速 DMA 或 AI 加速器通常会同时挂哪两种 AMBA 接口？（答：挂一条 \u003cb\u003eAPB Slave\u003c/b\u003e 接口让 CPU 配寄存器，再挂一条 \u003cb\u003eAXI Master\u003c/b\u003e 接口去 DDR 高速搬运数据！）"},{"id":"BUS-02","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"APB 总线的核心信号有哪些？请描述其三个工作状态及跳转条件。","code":"IDLE   : PSEL=0, PENABLE=0\nSETUP  : PSEL=1, PENABLE=0 (固定持续1拍)\nACCESS : PSEL=1, PENABLE=1 (直到 PREADY=1 结束)","summary":"核心信号有 PCLK/PRESETn/PADDR/PWRITE/PSEL/PENABLE/PWDATA/PRDATA/PREADY/PSLVERR；状态机在 IDLE -\u003e SETUP -\u003e ACCESS 之间切换。","points":["\u003cb\u003eIDLE\u003c/b\u003e：空闲态，\u003ccode\u003ePSEL=0, PENABLE=0\u003c/code\u003e。有传输请求时进入 SETUP。","\u003cb\u003eSETUP\u003c/b\u003e：\u003ccode\u003ePSEL=1, PENABLE=0\u003c/code\u003e，同时给出 \u003ccode\u003ePADDR\u003c/code\u003e、\u003ccode\u003ePWRITE\u003c/code\u003e 和（写时）\u003ccode\u003ePWDATA\u003c/code\u003e。\u003cb\u003e只停留 1 个周期\u003c/b\u003e，下一拍无条件进入 ACCESS。","\u003cb\u003eACCESS\u003c/b\u003e：\u003ccode\u003ePSEL=1, PENABLE=1\u003c/code\u003e。若 \u003ccode\u003ePREADY=0\u003c/code\u003e 则留在 ACCESS 等待（插入 Wait State）；当 \u003ccode\u003ePREADY=1\u003c/code\u003e 时本笔传输完成——若紧接着还有下一笔传输则直接跳回 \u003cb\u003eSETUP\u003c/b\u003e（背靠背），否则回到 \u003cb\u003eIDLE\u003c/b\u003e。"],"followup":"APB 传输最少需要几个时钟周期完成一笔读写？（答：最少 \u003cb\u003e2 个时钟周期\u003c/b\u003e（1 拍 SETUP + 1 拍 ACCESS），因为 APB 不支持流水线，无法做到 1 拍一笔。）"},{"id":"BUS-03","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"APB 写传输和读传输（含等待状态 PREADY=0）的采样时机分别是什么？","code":"","summary":"无论读写，传输真正完成的标志都是 PSEL=1 \u0026\u0026 PENABLE=1 \u0026\u0026 PREADY=1 时的 PCLK 上升沿：写操作在此刻由 Slave 采入 PWDATA，读操作在此刻由 Master 采入 PRDATA。","points":["\u003cb\u003e写传输\u003c/b\u003e：T1 拍（SETUP）Master 拉高 \u003ccode\u003ePSEL\u003c/code\u003e 并驱动 \u003ccode\u003ePADDR/PWRITE=1/PWDATA\u003c/code\u003e；T2 拍（ACCESS）拉高 \u003ccode\u003ePENABLE\u003c/code\u003e；若 T2 拍 \u003ccode\u003ePREADY=0\u003c/code\u003e 则保持所有控制和写数据不变，直到某一拍上升沿采到 \u003ccode\u003ePREADY=1\u003c/code\u003e，写完成。","\u003cb\u003e读传输\u003c/b\u003e：T1 拍 \u003ccode\u003ePWRITE=0, PSEL=1\u003c/code\u003e；T2 拍 \u003ccode\u003ePENABLE=1\u003c/code\u003e；Slave 可以在 \u003ccode\u003ePREADY=0\u003c/code\u003e 时慢慢准备数据，但在拉高 \u003ccode\u003ePREADY=1\u003c/code\u003e 的那一拍\u003cb\u003e必须把有效的 \u003ccode\u003ePRDATA\u003c/code\u003e 放到总线上\u003c/b\u003e供 Master 采样。","\u003cb\u003ePSLVERR 有效性\u003c/b\u003e：\u003ccode\u003ePSLVERR\u003c/code\u003e 只在传输最后一拍（\u003ccode\u003ePSEL \u0026 PENABLE \u0026 PREADY\u003c/code\u003e）采样有效，平时不关心。"],"followup":"如果一个简单的 APB 寄存器 Slave 永远能在 1 拍内响应，它的 PREADY 可以直接接死 1\u0027b1 吗？（答：可以！协议明确允许无等待 Slave 直接将 \u003ccode\u003ePREADY\u003c/code\u003e 恒置 1。）"},{"id":"BUS-04","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"APB 在 SETUP 进入 ACCESS 以及等待期间，哪些信号必须保持稳定不变？","code":"","summary":"从 SETUP 拍开始直到 ACCESS 拍 PREADY=1 传输结束，PADDR、PWRITE、PSEL、PENABLE（进入 ACCESS 后）、PWDATA（写时）、PSTRB、PPROT 必须全程保持稳定不变。","points":["\u003cb\u003e协议检查重点（SVA 必写断言）\u003c/b\u003e：只要处于 \u003ccode\u003ePSEL=1\u003c/code\u003e 且尚未握手完成（SETUP 到 ACCESS 等待结束期间），地址 \u003ccode\u003ePADDR\u003c/code\u003e、方向 \u003ccode\u003ePWRITE\u003c/code\u003e、写数据 \u003ccode\u003ePWDATA\u003c/code\u003e、字节选通 \u003ccode\u003ePSTRB\u003c/code\u003e 都绝对不允许翻转。","\u003cb\u003ePSEL 不能撤回\u003c/b\u003e：一旦进入 SETUP 拉高 \u003ccode\u003ePSEL\u003c/code\u003e，必须走完 ACCESS 并等到 \u003ccode\u003ePREADY=1\u003c/code\u003e 才能拉低 \u003ccode\u003ePSEL\u003c/code\u003e（不能中途反悔取消）。","\u003cb\u003e验证应用\u003c/b\u003e：在写 APB Monitor 或 SVA Protocol Checker 时，这几条稳定性规则是最核心的检查点。"],"followup":"在写 APB 验证用例时，为了把 APB 协议测全，应该重点覆盖哪些场景？（答：1）无等待（PREADY 恒 1）与随机反压（PREADY 随机拉低多拍）；2）背靠背（Back-to-Back）连续读写、读后写、写后读；3）PSLVERR 错误响应；4）PSTRB 非全 1 字节写；5）访问非法/未映射地址。）"},{"id":"BUS-05","module":"BUS","moduleName":"APB / AXI 总线","priority":"P1","title":"APB2、APB3、APB4 三个版本之间主要演进了哪些信号？","code":"","summary":"APB2 最基础（无等待无报错）；APB3 新增了 PREADY（反压等待）和 PSLVERR（错误指示）；APB4 新增了 PPROT（安全/特权保护）和 PSTRB（字节写选通）。","points":["\u003cb\u003eAPB2\u003c/b\u003e：只有 \u003ccode\u003ePADDR/PSEL/PENABLE/PWRITE/PWDATA/PRDATA\u003c/code\u003e，Slave 必须固定 2 拍完成，不能插等待周期。","\u003cb\u003eAPB3\u003c/b\u003e：新增 \u003cb\u003e\u003ccode\u003ePREADY\u003c/code\u003e\u003c/b\u003e（允许慢速 Slave 延长 ACCESS 阶段）和 \u003cb\u003e\u003ccode\u003ePSLVERR\u003c/code\u003e\u003c/b\u003e（指示地址越界/写只读寄存器等错误）。","\u003cb\u003eAPB4\u003c/b\u003e：新增 \u003cb\u003e\u003ccode\u003ePSTRB[DATA_W/8-1:0]\u003c/code\u003e\u003c/b\u003e（支持按字节部分写入，读操作时必须全 0）和 \u003cb\u003e\u003ccode\u003ePPROT[2:0]\u003c/code\u003e\u003c/b\u003e（指示特权/安全/指令或数据访问属性）。"],"followup":"APB 读传输时，PSTRB 应该驱动成什么值？（答：APB4 规范明确要求，读传输（\u003ccode\u003ePWRITE=0\u003c/code\u003e）时 Master 必须把 \u003ccode\u003ePSTRB\u003c/code\u003e 全部驱动为 \u003cb\u003e0\u003c/b\u003e。）"},{"id":"BUS-06","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AHB 总线的核心特点是什么？它的两级流水线是怎么运作的？","code":"","summary":"AHB 把每笔传输拆成 Address Phase（1 拍）和 Data Phase（1 或多拍），第 N 笔的数据相与第 N+1 笔的地址相完全重叠，理想情况下每拍可完成 1 笔数据传输。","points":["\u003cb\u003e两级流水线\u003c/b\u003e：T1 拍发送 Transfer A 的地址和控制信号（\u003ccode\u003eHADDR/HWRITE/HTRANS/HSIZE/HBURST\u003c/code\u003e）；T2 拍同时传输 Transfer A 的数据（\u003ccode\u003eHWDATA/HRDATA\u003c/code\u003e）并发送 Transfer B 的地址！","\u003cb\u003e反压机制\u003c/b\u003e：如果 Slave 在 T2 拍还没准备好 Transfer A 的数据，就拉低 \u003ccode\u003eHREADY=0\u003c/code\u003e，此时不仅 Transfer A 的数据相被延长，\u003cb\u003e紧随其后的 Transfer B 的地址相也必须同步延长保持不变\u003c/b\u003e。","\u003cb\u003e对比 AXI\u003c/b\u003e：AHB 只有一套共享地址线，不能同时发读地址和写地址，且不支持乱序（Out-of-Order）。"],"followup":"为什么 AHB 的 HREADY 既是 Slave 的输出（HREADYOUT），又是 Slave 的输入（HREADY）？（答：因为 AHB 总线上挂着多个 Slave，当前正在被选中的 Slave 必须知道上一笔发往别的 Slave 的数据相是否已经完成（看全局多路复用后的 HREADY），才能判断自己何时开始新一笔传输！）"},{"id":"BUS-07","module":"BUS","moduleName":"APB / AXI 总线","priority":"P1","title":"AHB 中 HTRANS 的 4 种传输类型是什么？BUSY 和 IDLE 的区别是什么？","code":"","summary":"HTRANS 有 IDLE(00)、BUSY(01)、NONSEQ(10)、SEQ(11) 四种；IDLE 表示完全无传输，BUSY 表示 Master 正在一笔 Burst 传输中途临时插入空闲等待但 Burst 还没结束。","points":["\u003cb\u003eIDLE（2\u0027b00）\u003c/b\u003e：Master 当前不需要进行数据传输（Slave 必须直接返回 OKAY 响应且零等待）。","\u003cb\u003eBUSY（2\u0027b01）\u003c/b\u003e：Master 在一个 Burst 传输的中间暂时还没准备好下一拍数据，插入 BUSY 暂停（地址应指向下一拍 SEQ 的地址，Slave 同样忽略并回 OKAY）。","\u003cb\u003eNONSEQ（2\u0027b10）\u003c/b\u003e：表示单次传输（SINGLE）或一个 Burst 传输的\u003cb\u003e第一拍\u003c/b\u003e。","\u003cb\u003eSEQ（2\u0027b11）\u003c/b\u003e：表示一个 Burst 传输的\u003cb\u003e后续连续拍\u003c/b\u003e（地址按 HSIZE 和 HBURST 规则递增/回绕）。"],"followup":"一个 Burst 传输的最后一拍后面可以接 BUSY 吗？（答：不可以！定长 Burst（如 INCR4）的最后一拍结束后，后面只能接 IDLE 或新一笔 NONSEQ，不能接 BUSY；只有不定长 INCR 的末尾允许接 BUSY。）"},{"id":"BUS-08","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI4 协议有哪 5 个独立通道？为什么读写通道要彻底分离？","code":"写相关: AW (写地址) + W (写数据) + B (写响应)\n读相关: AR (读地址) + R (读数据+读响应)","summary":"5 个通道分别是 AW、W、B、AR、R，每个通道各自拥有独立的 VALID/READY 握手机制；分离设计让读写可以完全全双工并发，且地址可以超前数据多拍发出（Outstanding）。","points":["\u003cb\u003eAW（Write Address）\u003c/b\u003e：Master -\u003e Slave，发写首地址、Burst 长度/位宽/类型、ID 等。","\u003cb\u003eW（Write Data）\u003c/b\u003e：Master -\u003e Slave，发写数据、字节选通 \u003ccode\u003eWSTRB\u003c/code\u003e 和末拍标志 \u003ccode\u003eWLAST\u003c/code\u003e。","\u003cb\u003eB（Write Response）\u003c/b\u003e：Slave -\u003e Master，整笔写 Burst 全部收完后返回一次 \u003ccode\u003eBRESP\u003c/code\u003e 和 \u003ccode\u003eBID\u003c/code\u003e。","\u003cb\u003eAR（Read Address）\u003c/b\u003e：Master -\u003e Slave，发读首地址及控制信息。","\u003cb\u003eR（Read Data）\u003c/b\u003e：Slave -\u003e Master，每拍返回读数据、\u003ccode\u003eRRESP\u003c/code\u003e、\u003ccode\u003eRID\u003c/code\u003e，末拍拉高 \u003ccode\u003eRLAST\u003c/code\u003e。"],"followup":"为什么写操作需要单独的 B 通道，而读操作不需要单独的读响应通道？（答：因为写操作数据流是从 Master 到 Slave，Slave 必须有一条反向通道回传成功/错误响应；而读操作数据本身就是从 Slave 返回 Master，直接把 \u003ccode\u003eRRESP\u003c/code\u003e 顺带捎在 R 通道每拍数据里即可！）"},{"id":"BUS-09","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 的 VALID / READY 握手机制有哪些必须严格遵守的防死锁规则？","code":"","summary":"核心铁律三条：1）VALID 拉高后在握手（VALID \u0026\u0026 READY）完成前绝不能撤回，且 payload 必须稳定；2）发送端 VALID 绝不能等待接收端 READY 才拉高（防死锁）；3）接收端 READY 可以等 VALID，也可以提前拉高或自由拉低。","points":["\u003cb\u003e死锁场景\u003c/b\u003e：如果 Master 写着“等 Slave 的 \u003ccode\u003eREADY=1\u003c/code\u003e 我才拉高 \u003ccode\u003eVALID\u003c/code\u003e”，同时 Slave 写着“等 Master 的 \u003ccode\u003eVALID=1\u003c/code\u003e 我才拉高 \u003ccode\u003eREADY\u003c/code\u003e”，双方就会永远互等、彻底死锁！","\u003cb\u003e单向依赖规则\u003c/b\u003e：\u003cb\u003eSource 的 VALID 绝对不能组合或时序依赖于 Destination 的 READY\u003c/b\u003e；反过来，Destination 的 READY \u003cb\u003e允许\u003c/b\u003e依赖于 VALID（也可以不依赖，如空闲时常置 1）。","\u003cb\u003e稳定性规则\u003c/b\u003e：一旦 \u003ccode\u003eVALID=1\u003c/code\u003e 且 \u003ccode\u003eREADY=0\u003c/code\u003e，发送端必须保持 \u003ccode\u003eVALID=1\u003c/code\u003e 且该通道所有信号（地址/数据/ID 等）不变，直到时钟上升沿采到 \u003ccode\u003eVALID \u0026\u0026 READY\u003c/code\u003e 完成传输。"],"followup":"如果 READY 拉高了但 VALID 还没拉高，READY 可以在下一拍自己拉低吗？（答：协议\u003cb\u003e允许\u003c/b\u003e！只要还没发生握手，READY 可以随时拉低；只有 VALID 一旦拉高就不允许在握手前反悔拉低。）"},{"id":"BUS-10","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 写传输中 AW、W、B 三个通道之间的先后依赖关系是什么？","code":"","summary":"AW 和 W 没有强制先后顺序（可同时到、AW 先到、甚至 W 先于 AW 到）；但写响应 BVALID 必须在 AW 握手和最后一拍 W（WVALID \u0026 WREADY \u0026 WLAST）都完成后才能拉高。","points":["\u003cb\u003eAW 与 W 独立\u003c/b\u003e：Master 可以先发 \u003ccode\u003eAW\u003c/code\u003e 再发 \u003ccode\u003eW\u003c/code\u003e，也可以同一拍发，甚至 \u003ccode\u003eWDATA\u003c/code\u003e 比 \u003ccode\u003eAWADDR\u003c/code\u003e 提前到达（Slave 可靠缓冲暂存，或者用 \u003ccode\u003eWREADY=0\u003c/code\u003e 等 \u003ccode\u003eAW\u003c/code\u003e 到了再收）。","\u003cb\u003eB 通道强制依赖\u003c/b\u003e：Slave 必须等 \u003cb\u003eAW 通道握手完成\u003c/b\u003e \u003cb\u003e并且\u003c/b\u003e \u003cb\u003eW 通道最后一拍（\u003ccode\u003eWLAST=1\u003c/code\u003e）握手完成\u003c/b\u003e 之后，才能拉高 \u003ccode\u003eBVALID\u003c/code\u003e 返回写响应（AXI4 严格要求，防止提前回响应导致后续读到旧数据）。","\u003cb\u003e防死锁注意\u003c/b\u003e：Master 发 \u003ccode\u003eAWVALID\u003c/code\u003e 或 \u003ccode\u003eWVALID\u003c/code\u003e 时，绝不能等待对方先拉高 \u003ccode\u003eAWREADY\u003c/code\u003e 或 \u003ccode\u003eWREADY\u003c/code\u003e。"],"followup":"如果 Slave 的 AWREADY 必须等 WVALID 到来才拉高，而 Master 的 WVALID 必须等 AWREADY 拉高才发，会怎样？（答：死锁！所以 AXI 规范明确规定：Master 绝不能让 \u003ccode\u003eWVALID\u003c/code\u003e 依赖于 \u003ccode\u003eAWREADY\u003c/code\u003e，也不能让 \u003ccode\u003eAWVALID\u003c/code\u003e 依赖于 \u003ccode\u003eWREADY\u003c/code\u003e。）"},{"id":"BUS-11","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 读传输中 AR 和 R 两个通道之间的先后依赖关系是什么？","code":"","summary":"Slave 必须等读地址通道握手（ARVALID \u0026\u0026 ARREADY）完成后，才能拉高 RVALID 返回对应的读数据；Master 发出 ARVALID 不能等待 ARREADY 或 RVALID。","points":["\u003cb\u003e严格因果关系\u003c/b\u003e：没有收到读地址（\u003ccode\u003eARVALID \u0026\u0026 ARREADY\u003c/code\u003e），Slave 根本不知道读哪里，因此协议要求 \u003ccode\u003eRVALID\u003c/code\u003e 必须在 \u003ccode\u003eAR\u003c/code\u003e 握手之后（至少下一拍，或在部分实现中同拍不可超前于 AR 握手）才能有效。","\u003cb\u003eR 通道多拍响应\u003c/b\u003e：一笔读 Burst 会返回 \u003ccode\u003eARLEN + 1\u003c/code\u003e 拍数据，每拍都有各自的 \u003ccode\u003eRRESP\u003c/code\u003e（不像写响应只回 1 个 BRESP），最后一拍拉高 \u003ccode\u003eRLAST=1\u003c/code\u003e。","\u003cb\u003eRREADY 规则\u003c/b\u003e：Master 的 \u003ccode\u003eRREADY\u003c/code\u003e 可以等待 \u003ccode\u003eRVALID\u003c/code\u003e 拉高后再拉高，也可以空闲时提前拉高。"],"followup":"如果一笔读 Burst 长度为 4 拍，Slave 可不可以在中间某两拍之间把 RVALID 拉低一拍（插气泡）？（答：完全可以！AXI 每个通道的每一拍都是独立握手的，Burst 中间允许 Master 拉低 RREADY 或 Slave 拉低 RVALID 暂停。）"},{"id":"BUS-12","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 中 Burst 的三种类型（FIXED、INCR、WRAP）分别是什么含义？","code":"","summary":"FIXED 每拍访问同一个地址（适合 FIFO）；INCR 每拍地址按字节数递增（最常用，适合普通内存）；WRAP 递增到对齐边界后回绕到起始边界（专用于 Cache Line 填充）。","points":["\u003cb\u003eFIXED（2\u0027b00）\u003c/b\u003e：Burst 中每一拍地址完全相同，典型用于向某个固定地址的 \u003cb\u003eFIFO 端口\u003c/b\u003e连续写入或读取数据。","\u003cb\u003eINCR（2\u0027b01）\u003c/b\u003e：每拍地址在上拍基础上加 \u003ccode\u003e2^AxSIZE\u003c/code\u003e 字节，最常用，用于连续地址的 RAM / DDR 读写。","\u003cb\u003eWRAP（2\u0027b10，回绕突发）\u003c/b\u003e：地址像 INCR 一样递增，但达到对齐上限边界（\u003ccode\u003e总字节数 = 2^AxSIZE × (AxLEN+1)\u003c/code\u003e 的整数倍）后，自动回绕到下限边界继续读完一整块。专为 \u003cb\u003eCPU Cache 缺失（Cache Miss）时优先取关键字（Critical Word First）\u003c/b\u003e再补全整条 Cache Line 设计！"],"followup":"WRAP 类型的 Burst 有哪两条特殊限制？（答：1）起始地址必须按每拍字节数（\u003ccode\u003e2^AxSIZE\u003c/code\u003e）对齐；2）Burst 长度（\u003ccode\u003eAxLEN + 1\u003c/code\u003e）只能是 \u003cb\u003e2、4、8 或 16\u003c/b\u003e 这四种！）"},{"id":"BUS-13","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 中 AxLEN、AxSIZE、AxBURST 分别表示什么？一次 Burst 总数据量怎么算？","code":"拍数 (Burst_Length) = AxLEN + 1\n每拍最大字节数 (Bytes_per_Beat) = 2 ^ AxSIZE\n单次 Burst 总字节数 = (AxLEN + 1) × (2 ^ AxSIZE)","summary":"AxLEN 表示突发拍数减 1（AXI4 INCR 最长 256 拍）；AxSIZE 表示每拍传输字节数的 log2 值；AxBURST 指定 FIXED/INCR/WRAP。","points":["\u003cb\u003eAxLEN\u003c/b\u003e：AXI3 为 4 bit（最多 16 拍）；AXI4 扩到 8 bit（\u003ccode\u003eINCR\u003c/code\u003e 模式最多 \u003cb\u003e256 拍\u003c/b\u003e，\u003ccode\u003eFIXED/WRAP\u003c/code\u003e 仍最多 16 拍）。值为 0 表示 1 拍。","\u003cb\u003eAxSIZE（3 bit）\u003c/b\u003e：0-\u003e1B，1-\u003e2B，2-\u003e4B，3-\u003e8B，4-\u003e16B... 注意每拍字节数绝不能超过总线数据位宽（如 64-bit 总线最大 AxSIZE=3）。","\u003cb\u003e示例\u003c/b\u003e：\u003ccode\u003eAxLEN = 7\u003c/code\u003e（8 拍）、\u003ccode\u003eAxSIZE = 3\u0027b010\u003c/code\u003e（4 字节/拍）-\u003e 本次 Burst 共传输 \u003ccode\u003e8 × 4 = 32 字节\u003c/code\u003e。"],"followup":"如果总线位宽是 64 bit（8 字节），但 Master 发出 AxSIZE=2（4 字节/拍），这合法吗？叫什么传输？（答：完全合法！这叫\u003cb\u003e窄传输（Narrow Transfer）\u003c/b\u003e，每拍只有一半的数据线有效，由 WSTRB 指示哪 4 个字节有效。）"},{"id":"BUS-14","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 的 4KB 边界限制是什么？为什么协议规定单笔 Burst 不能跨 4KB 边界？","code":"","summary":"单笔 Burst 传输的所有访问地址必须落在同一个 4KB 对齐区间内（即高地址位 [ADDR_W-1:12] 全程不变），主要为了防止一笔 Burst 跨过两个不同 Slave 的地址空间，并简化 Slave 地址译码。","points":["\u003cb\u003e两个核心原因\u003c/b\u003e：1）AXI 系统规定给任意 Slave 分配的\u003cb\u003e最小地址空间粒度是 4KB\u003c/b\u003e，禁止跨 4KB 边界就能保证一笔 Burst 绝对只落在同一个 Slave 内，Interconnect 只需根据首地址做一次译码路由，无需中途拆分转发；2）极大简化 Slave 内部地址递增计算器，只需对低 12 bit 做加法，不用担心向第 12 位进位。","\u003cb\u003eDMA 验证必查项\u003c/b\u003e：如果软件配置 DMA 从地址 \u003ccode\u003e0x0FF0\u003c/code\u003e 开始连续搬 64 字节（跨过了 \u003ccode\u003e0x1000\u003c/code\u003e），DMA 硬件必须自动把它拆分成两笔 AXI Burst（第一笔 16B 到 \u003ccode\u003e0x0FFF\u003c/code\u003e，第二笔 48B 从 \u003ccode\u003e0x1000\u003c/code\u003e 开始）！"],"followup":"为什么 AXI4 的 INCR Burst 最长定为 256 拍，若总线宽 128-bit（16B/拍），256 拍正好是多少字节？（答：\u003ccode\u003e256 × 16B = 4096B = 4KB\u003c/code\u003e，恰好卡死在 4KB 边界内！）"},{"id":"BUS-15","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"什么是 AXI 的 Outstanding、Out-of-Order（乱序）和 Interleaving（交织）？","code":"","summary":"Outstanding 是连续发多笔请求不等上一笔结束；Out-of-Order 是多笔不同 ID 的请求不按发出顺序完成响应；Interleaving 是多笔不同 ID 的数据拍穿插交错传输。","points":["\u003cb\u003eOutstanding（未决/超前传输）\u003c/b\u003e：Master 不用等第 1 笔读数据返回（或写 BRESP 返回），就可以连续发出第 2、3、4 笔地址请求，把总线长延迟彻底隐藏在流水线里，大幅提升吞吐率。","\u003cb\u003eOut-of-Order（乱序完成）\u003c/b\u003e：Master 先发 ID=1（访问慢速 DDR），再发 ID=2（访问快速 SRAM）；因为 ID 不同，允许 ID=2 的响应比 ID=1 \u003cb\u003e先完成返回\u003c/b\u003e。","\u003cb\u003eInterleaving（数据交织）\u003c/b\u003e：两笔不同 ID 的读突发（如 ID=1 的 4 拍和 ID=2 的 4 拍），在 R 通道上拍与拍穿插返回（如 1-2-1-1-2-2-1-2），靠每拍的 \u003ccode\u003eRID\u003c/code\u003e 区分归属。"],"followup":"读数据支持交织，那 AXI4 里写数据还支持交织吗？（答：\u003cb\u003eAXI4 已经取消了写数据交织！\u003c/b\u003e同时删除了 AXI3 中的 \u003ccode\u003eWID\u003c/code\u003e 信号，规定 W 通道的数据拍必须严格按照 AW 地址发出的先后顺序一笔一笔发完，大幅降低了互联复杂度。）"},{"id":"BUS-16","module":"BUS","moduleName":"APB / AXI 总线","priority":"P0","title":"AXI 中 AxID 的保序规则是什么？（同 ID vs 不同 ID，读和写之间）","code":"","summary":"相同 ID 的同类事务必须严格保序（FIFO 顺序完成）；不同 ID 的事务可以乱序完成；读事务和写事务之间即使 ID 相同也没有硬性保序约束。","points":["\u003cb\u003e相同 ID，同方向（写-写 或 读-读）\u003c/b\u003e：必须\u003cb\u003e严格按发起顺序\u003c/b\u003e返回响应（B 通道按 AW 顺序回，R 通道按 AR 顺序回）。","\u003cb\u003e不同 ID\u003c/b\u003e：无保序限制，可以乱序返回（且读数据可以按 beat 交织）。","\u003cb\u003e读与写之间（即使 ARID == AWID）\u003c/b\u003e：协议不保证先后顺序！如果 Master 必须确保“写完某地址后才能读到新值”，必须等写事务的 \u003ccode\u003eBRESP\u003c/code\u003e 返回之后，再发起该地址的 \u003ccode\u003eAR\u003c/code\u003e 读请求。"],"followup":"如果验证支持乱序的 AXI Slave，你的 Scoreboard 应该怎么设计？（答：不能用单个队列按先进先出比对！应该用\u003cb\u003e按 ID 索引的队列数组/关联数组\u003c/b\u003e（如 \u003ccode\u003epkt_q[id][$]\u003c/code\u003e）：同一个 ID 内部按 FIFO 严格保序比对，不同 ID 之间允许乱序弹出比对！）"},{"id":"BUS-17","module":"BUS","moduleName":"APB / AXI 总线","priority":"P1","title":"AXI4 相比 AXI3 做了哪些最关键的改动？","code":"","summary":"核心五大变化：1）取消写数据交织并删除 WID；2）INCR Burst 最大长度从 16 扩到 256；3）新增 QoS/Region/User 信号；4）取消 Locked 传输只保留 Exclusive；5）BVALID 明确必须等 AW 和 WLAST 全完成。","points":["\u003cb\u003e删除 WID \u0026amp; 禁止写交织\u003c/b\u003e：降低 Interconnect 和 Slave 缓存硬件开销。","\u003cb\u003eBurst 长度扩展\u003c/b\u003e：\u003ccode\u003eAxLEN\u003c/code\u003e 从 4 bit 扩到 8 bit，INCR 模式支持最长 256 拍，提升高带宽搬运效率。","\u003cb\u003e新增辅助信号\u003c/b\u003e：\u003ccode\u003eAxQOS\u003c/code\u003e（4 bit 服务质量优先级）、\u003ccode\u003eAxREGION\u003c/code\u003e（4 bit 区域指示）、\u003ccode\u003exUSER\u003c/code\u003e（用户自定义边带信号）。","\u003cb\u003e写响应依赖明确化\u003c/b\u003e：AXI3 允许仅收到 WLAST 就回 BVALID（即使 AW 还没到），AXI4 修正为必须同时等 AW 和 WLAST 握手后才能发 BVALID。"],"followup":"AXI 中怎么实现原子操作（如多核自旋锁）？（答：AXI4 使用 \u003cb\u003eExclusive Access（独占访问，AxLOCK=1）\u003c/b\u003e：先独占读拿 \u003ccode\u003eEXOKAY\u003c/code\u003e 并让监视器盯住该地址，随后独占写——若期间没人改过该地址则写入成功并回 \u003ccode\u003eEXOKAY\u003c/code\u003e，若被人改过则写入丢弃并回 \u003ccode\u003eOKAY\u003c/code\u003e 提示重试。）"},{"id":"BUS-18","module":"BUS","moduleName":"APB / AXI 总线","priority":"P1","title":"AXI 中的 WSTRB、非对齐传输（Unaligned Transfer）和窄传输分别是什么？","code":"","summary":"WSTRB 每 1 bit 对应 1 个字节的写有效使能；非对齐传输指首地址不是每拍字节数的整数倍（仅首拍通过 WSTRB 掩掉低字节，后续拍自动对齐）；窄传输指 AxSIZE 小于总线物理位宽。","points":["\u003cb\u003eWSTRB\u003c/b\u003e：位宽为 \u003ccode\u003eDATA_WIDTH / 8\u003c/code\u003e，\u003ccode\u003eWSTRB[n]=1\u003c/code\u003e 表示 \u003ccode\u003eWDATA[8n+7 : 8n]\u003c/code\u003e 有效。允许写 0 字节（全 0 WSTRB，称为稀疏写入 Sparse Write）。","\u003cb\u003e非对齐传输（Unaligned）\u003c/b\u003e：例如 32-bit 总线（4B/拍），\u003ccode\u003eAWADDR = 0x1\u003c/code\u003e、\u003ccode\u003eAWSIZE = 2\u003c/code\u003e（4B）、\u003ccode\u003eAWLEN = 1\u003c/code\u003e（2 拍）：第 1 拍只写 \u003ccode\u003e0x1~0x3\u003c/code\u003e（\u003ccode\u003eWSTRB = 4\u0027b1110\u003c/code\u003e），第 2 拍地址自动对齐到 \u003ccode\u003e0x4\u003c/code\u003e 写满 4B（\u003ccode\u003eWSTRB = 4\u0027b1111\u003c/code\u003e）。","\u003cb\u003e窄传输（Narrow）\u003c/b\u003e：例如 64-bit 总线上发 \u003ccode\u003eAWSIZE = 1\u003c/code\u003e（2B/拍），每拍只有对应的 2 个字节 lane 有效，且随地址递增在 8 个字节通道里轮流滑动（\u003ccode\u003e0000_0011 -\u003e 0000_1100 -\u003e ...\u003c/code\u003e）。"],"followup":"读传输有 RSTRB 信号吗？（答：没有！读传输时 Slave 直接按对齐地址把整条数据总线返回，Master 自己根据首地址偏移和 ARSIZE 从对应字节 lane 截取出需要的有效字节。）"},{"id":"BUS-19","module":"BUS","moduleName":"APB / AXI 总线","priority":"P1","title":"AXI 的响应信号 BRESP / RRESP 有哪 4 种编码？各自代表什么？","code":"2\u0027b00: OKAY    2\u0027b01: EXOKAY\n2\u0027b10: SLVERR  2\u0027b11: DECERR","summary":"OKAY 正常成功；EXOKAY 独占访问成功；SLVERR 从机内部错误；DECERR 互联译码错误（访问了不存在的空洞地址）。","points":["\u003cb\u003eOKAY（00）\u003c/b\u003e：普通传输成功，或独占访问失败（写被丢弃）。","\u003cb\u003eEXOKAY（01）\u003c/b\u003e：独占访问（Exclusive Access）成功。","\u003cb\u003eSLVERR（10，Slave Error）\u003c/b\u003e：请求已成功路由到目标 Slave，但 Slave 拒绝或出错（如写只读寄存器、FIFO 溢出、不支持该访问位宽、权限不足）。","\u003cb\u003eDECERR（11，Decode Error）\u003c/b\u003e：地址没有映射到任何 Slave，由总线 \u003cb\u003eInterconnect（默认从机）\u003c/b\u003e自动拦截并返回该错误。"],"followup":"一笔 4 拍的读 Burst，如果第 2 拍就返回了 SLVERR，Slave 可以提前中断不发第 3、4 拍了吗？（答：绝对不行！AXI 规定无论中途是否出错，Slave 都必须完整吐完 \u003ccode\u003eARLEN + 1\u003c/code\u003e 拍数据并在最后一拍拉高 \u003ccode\u003eRLAST\u003c/code\u003e，否则总线状态会错乱卡死！）"},{"id":"BUS-20","module":"BUS","moduleName":"APB / AXI 总线","priority":"P1","title":"AXI4-Lite 和 AXI4-Stream 相比完整 AXI4 分别简化了什么？各用于什么场景？","code":"","summary":"AXI4-Lite 砍掉了 Burst、ID 等复杂特性，只保留单拍传输，适合轻量化控制寄存器访问；AXI4-Stream 彻底砍掉了地址通道，只剩单向纯数据流握手，适合高速流式数据直连。","points":["\u003cb\u003eAXI4-Lite\u003c/b\u003e：仍保留 5 个通道，但强制 \u003cb\u003eBurst 长度为 1（无 AxLEN/AxBURST/WLAST/RLAST）\u003c/b\u003e、无 AxID（不支持乱序）、数据位宽固定 32 或 64 bit；常用于轻量级 IP 寄存器配置（类似升级版 APB）。","\u003cb\u003eAXI4-Stream\u003c/b\u003e：\u003cb\u003e无地址概念\u003c/b\u003e，核心只有单向 \u003ccode\u003eTVALID / TREADY / TDATA / TLAST / TKEEP\u003c/code\u003e，支持无限长连续流传输；极其适合视频图像流、网络报文流、FFT/DSP 流水级联和 DMA 数据面接口。"],"followup":"AXI4-Stream 里 TKEEP 和 TSTRB 有什么区别？（答：\u003ccode\u003eTKEEP=0\u003c/code\u003e 表示该字节是无效的 Null 填充字节，下游可以丢弃；\u003ccode\u003eTSTRB=0\u003c/code\u003e 且 \u003ccode\u003eTKEEP=1\u003c/code\u003e 表示该字节是占位符 Position Byte，不带有效数据但代表流中的相对位置，不能丢弃。简单设计里常只用 TKEEP。）"},{"id":"EDA-01","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"Linux 文本三剑客 grep、sed、awk 在 IC 验证日常中最常怎么用？","code":"grep -rn \"UVM_ERROR\" ./sim_logs/\nsed -i \u0027s/OLD_MAC/NEW_MAC/g\u0027 filelist.f\nawk \u0027/UVM_ERROR/ {print $1, $NF}\u0027 sim.log","summary":"grep 擅长快速搜索过滤日志/代码；sed 擅长按行批量替换与删除；awk 擅长按列切分提取表格数据并做统计汇总。","points":["\u003cb\u003egrep\u003c/b\u003e：查仿真报错和源码定义。常用参数：\u003ccode\u003e-r\u003c/code\u003e 递归目录、\u003ccode\u003e-n\u003c/code\u003e 显示行号、\u003ccode\u003e-i\u003c/code\u003e 忽略大小写、\u003ccode\u003e-v\u003c/code\u003e 反向排除、\u003ccode\u003e-E\u003c/code\u003e 扩展正则（如 \u003ccode\u003egrep -E \"UVM_ERROR|UVM_FATAL\" sim.log\u003c/code\u003e）。","\u003cb\u003esed\u003c/b\u003e：批量改文件列表或配置文件。常用 \u003ccode\u003esed -i \u0027s/a/b/g\u0027 file\u003c/code\u003e 原地全局替换，\u003ccode\u003esed -n \u002710,20p\u0027 file\u003c/code\u003e 只看第 10~20 行。","\u003cb\u003eawk\u003c/b\u003e：解析回归报告和提取列数据。默认按空格分列（\u003ccode\u003e$1\u003c/code\u003e 第 1 列、\u003ccode\u003e$NF\u003c/code\u003e 最后一列），可用 \u003ccode\u003e-F\",\"\u003c/code\u003e 指定分隔符，支持 \u003ccode\u003eBEGIN/END\u003c/code\u003e 求和统计通过率。"],"followup":"想快速查出某次回归目录下 100 个 log 文件里，哪些文件包含 UVM_ERROR（只打印文件名不打印具体内容），grep 怎么写？（答：\u003ccode\u003egrep -rl \"UVM_ERROR\" ./logs/\u003c/code\u003e，加 \u003ccode\u003e-l\u003c/code\u003e 只输出匹配到的文件名！）"},{"id":"EDA-02","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"IC 验证服务器日常最常用的文件查找、日志监控、进程和磁盘命令有哪些？","code":"find . -name \"*.sv\" -mtime -1\ntail -f sim.log\ndu -sh *   # 查看各目录大小","summary":"find 按名/时间找文件，tail -f 实时盯仿真日志，ps/top/kill 管跑飞的仿真进程，df -h / du -sh 查波形撑爆磁盘。","points":["\u003cb\u003e文件与日志\u003c/b\u003e：\u003ccode\u003efind path -name \"*.sv\"\u003c/code\u003e 找源码；\u003ccode\u003etail -f sim.log\u003c/code\u003e 实时滚动看跑仿真的日志；\u003ccode\u003eless sim.log\u003c/code\u003e 分页看超大日志（按 \u003ccode\u003e/\u003c/code\u003e 搜关键字，按 \u003ccode\u003eG\u003c/code\u003e 跳文件末尾）。","\u003cb\u003e进程管理\u003c/b\u003e：\u003ccode\u003eps -ef | grep simv\u003c/code\u003e 查后台卡死的仿真进程；\u003ccode\u003ekill -9 PID\u003c/code\u003e 强杀；大公司集群常用 \u003ccode\u003ebjobs / bkill\u003c/code\u003e（LSF 调度系统）。","\u003cb\u003e磁盘空间（极高频痛点）\u003c/b\u003e：FSDB 波形很容易撑爆硬盘！用 \u003ccode\u003edf -h\u003c/code\u003e 看分区剩余空间，用 \u003ccode\u003edu -sh *\u003c/code\u003e 定位是哪个仿真目录占了上百 GB。"],"followup":"如何把一个跑仿真命令放到后台运行，且关闭 SSH 终端后不会中断？（答：用 \u003ccode\u003enohup make sim \u003e run.log 2\u003e\u00261 \u0026\u003c/code\u003e，或直接在 \u003ccode\u003etmux\u003c/code\u003e / \u003ccode\u003escreen\u003c/code\u003e 会话里跑！）"},{"id":"EDA-03","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"Linux 文件权限 chmod 755 代表什么？软链接（ln -s）和硬链接有什么区别？","code":"chmod 755 run_sim.sh\nln -s /proj/rtl/v2.0 ./rtl_latest","summary":"r=4, w=2, x=1，755 表示所有者可读可写可执行，同组和其他人可读可执行；软链接是指向路径的快捷方式（可跨分区/链目录），硬链接是指向同一 inode 的别名。","points":["\u003cb\u003e权限计算\u003c/b\u003e：三位数字分别对应 \u003cb\u003eOwner（属主）/ Group（同组）/ Others（其他）\u003c/b\u003e。\u003ccode\u003e7 = 4+2+1 (rwx)\u003c/code\u003e，\u003ccode\u003e5 = 4+0+1 (r-x)\u003c/code\u003e；写好的脚本必须 \u003ccode\u003echmod +x script.sh\u003c/code\u003e 才能直接 \u003ccode\u003e./script.sh\u003c/code\u003e 运行。","\u003cb\u003e软链接（Symbolic Link，ln -s）\u003c/b\u003e：类似 Windows 快捷方式，有独立 inode，存的是目标路径字符串；\u003cb\u003e可以链接目录、可以跨文件系统\u003c/b\u003e，但删掉原文件后软链接会变红失效（断链）。验证中常用于指向最新 RTL/网表版本。","\u003cb\u003e硬链接（Hard Link，ln）\u003c/b\u003e：与原文件共享同一个 inode 和数据块；删掉原文件后通过硬链接依然能读到数据（引用计数归零才真删）；不能链接目录，不能跨文件系统。"],"followup":"为什么验证环境里引入上游释放的 RTL 版本时，常喜欢建一个 rtl_cur 软链接而不是直接 cp 拷贝一份？（答：省磁盘空间、切换 RTL 版本只需改一次软链接指向，而且不会出现改乱本地拷贝导致版本不一致的问题。）"},{"id":"EDA-04","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"Makefile 的核心语法三要素是什么？.PHONY 和自动变量 $@、$\u003c、$^ 分别代表什么？","code":".PHONY: comp sim clean\ncomp:\n\tvcs -full64 -sverilog -f filelist.f -o simv","summary":"三要素是“目标（Target）：依赖（Prerequisites）+ Tab 缩进命令（Recipe）”；.PHONY 声明伪目标防同名文件冲突；$@ 是目标，$\u003c 是第一个依赖，$^ 是全部依赖。","points":["\u003cb\u003e核心规则\u003c/b\u003e：只有当目标不存在，或任意依赖文件的修改时间比目标更新时，才执行下面的命令（命令前\u003cb\u003e必须是 Tab\u003c/b\u003e，不能是空格）。","\u003cb\u003e.PHONY 作用\u003c/b\u003e：如果目录下恰好新建了一个叫 \u003ccode\u003eclean\u003c/code\u003e 的文件，直接敲 \u003ccode\u003emake clean\u003c/code\u003e 会提示“clean 已是最新”而不执行删除命令；加上 \u003ccode\u003e.PHONY: clean\u003c/code\u003e 强制每次必执行。","\u003cb\u003e三大自动变量\u003c/b\u003e：\u003ccode\u003e$@\u003c/code\u003e 代表当前规则的\u003cb\u003e目标名\u003c/b\u003e；\u003ccode\u003e$\u003c\u003c/code\u003e 代表\u003cb\u003e第一个依赖文件\u003c/b\u003e；\u003ccode\u003e$^\u003c/code\u003e 代表\u003cb\u003e所有依赖文件\u003c/b\u003e（去重）。","\u003cb\u003e变量赋值区别\u003c/b\u003e：\u003ccode\u003e=\u003c/code\u003e 递归延时展开；\u003ccode\u003e:=\u003c/code\u003e 立即展开；\u003ccode\u003e?=\u003c/code\u003e 未定义时才赋默认值（非常适合命令行传参 \u003ccode\u003emake sim TEST=sanity_test\u003c/code\u003e）。"],"followup":"在 Makefile 里用 TEST ?= base_test，怎么在命令行临时覆盖它跑另一个用例？（答：直接敲 \u003ccode\u003emake sim TEST=err_inject_test\u003c/code\u003e 即可覆盖！）"},{"id":"EDA-05","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"VCS 的标准仿真流程分为哪几步？（两步法 vs 三步法）","code":"# 两步法(纯 SV/Verilog):\nvcs [编译选项] -f filelist.f -o simv\n./simv [仿真选项]\n\n# 三步法(含 VHDL 混合仿真):\nvlogan / vhdlan -\u003e vcs (elaborate) -\u003e ./simv","summary":"纯 Verilog/SV 工程最常用两步法（vcs 编译生成可执行文件 simv -\u003e 运行 ./simv 仿真）；含 VHDL 混合设计或增量编译用三步法（分析 vlogan/vhdlan -\u003e 细化 vcs -\u003e 仿真 simv）。","points":["\u003cb\u003e两步法\u003c/b\u003e：1）\u003cb\u003eCompile \u0026amp; Elaborate\u003c/b\u003e：\u003ccode\u003evcs\u003c/code\u003e 一次完成语法分析、例化连接并编译生成 C/C++ 二进制可执行文件 \u003ccode\u003esimv\u003c/code\u003e；2）\u003cb\u003eSimulate\u003c/b\u003e：运行 \u003ccode\u003e./simv +UVM_TESTNAME=xxx\u003c/code\u003e 跑仿真出日志和波形。","\u003cb\u003e三步法优势\u003c/b\u003e：1）支持 Verilog/SV + VHDL 混合仿真；2）支持分库增量编译（RTL 没改时只重编 Testbench，节省大型 SoC 编译时间）。","\u003cb\u003e黄金效率习惯\u003c/b\u003e：编译一次 \u003ccode\u003esimv\u003c/code\u003e 后，可通过不同命令行参数（\u003ccode\u003e+UVM_TESTNAME\u003c/code\u003e、\u003ccode\u003e+ntb_random_seed\u003c/code\u003e）连续跑几十上百个不同 testcase，无需重复编译！"],"followup":"如果只修改了一个 UVM testcase 的代码，需要重新编译吗？如果只是换了一个已编译好的 testcase 名字或随机种子呢？（答：改了任何 \u003ccode\u003e.sv\u003c/code\u003e 源码都必须重新编译生成 \u003ccode\u003esimv\u003c/code\u003e；仅仅切换已包含在编译列表里的 \u003ccode\u003e+UVM_TESTNAME\u003c/code\u003e 或改 \u003ccode\u003e+ntb_random_seed\u003c/code\u003e 不需要重新编译，直接跑 \u003ccode\u003e./simv\u003c/code\u003e 即可！）"},{"id":"EDA-06","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"VCS 常用的编译选项和仿真运行选项有哪些？","code":"vcs -full64 -sverilog -ntb_opts uvm-1.2 -debug_access+all -timescale=1ns/1ps -l comp.log\n./simv +UVM_TESTNAME=my_test +ntb_random_seed=12345 +UVM_VERBOSITY=UVM_MEDIUM -l sim.log","summary":"编译侧常用 -full64 / -sverilog / -ntb_opts uvm / -debug_access+all / -kdb / -cm；仿真侧常用 +UVM_TESTNAME / +ntb_random_seed / +UVM_VERBOSITY / -cm_name。","points":["\u003cb\u003e高频编译选项\u003c/b\u003e：\u003ccode\u003e-full64\u003c/code\u003e（64 位模式）、\u003ccode\u003e-sverilog\u003c/code\u003e（支持 SV）、\u003ccode\u003e-ntb_opts uvm-1.2\u003c/code\u003e（内置 UVM 库）、\u003ccode\u003e-debug_access+all\u003c/code\u003e（允许 dump 波形/力信号/调试）、\u003ccode\u003e-kdb\u003c/code\u003e（生成 Verdi KDB 数据库）、\u003ccode\u003e-f filelist.f\u003c/code\u003e（文件列表）、\u003ccode\u003e-l comp.log\u003c/code\u003e（保存日志）。","\u003cb\u003e高频仿真选项（plusargs）\u003c/b\u003e：\u003ccode\u003e+UVM_TESTNAME=xxx\u003c/code\u003e（指定用例）、\u003ccode\u003e+ntb_random_seed=xxx\u003c/code\u003e 或 \u003ccode\u003e+ntb_random_seed_automatic\u003c/code\u003e（随机种子）、\u003ccode\u003e+UVM_VERBOSITY=UVM_HIGH\u003c/code\u003e（日志级别）、\u003ccode\u003e+UVM_TIMEOUT=1ms\u003c/code\u003e（超时保护）。"],"followup":"为什么大批量回归测试（Regression）时，一般会把 -debug_access+all 关掉且不默认 dump 波形？（答：开启全调试权限和 dump FSDB 波形会让仿真速度变慢数倍且吃光磁盘空间；通常回归跑高速无波形模式，只针对 Fail 的用例用相同 seed 单独重跑并开波形 Debug！）"},{"id":"EDA-07","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"在 VCS 中如何收集代码覆盖率和功能覆盖率？怎么合并多用例报告并查看？","code":"# 编译和仿真加覆盖率选项:\nvcs ... -cm line+cond+fsm+tgl+branch -cm_dir simv.vdb\n./simv ... -cm line+cond+fsm+tgl+branch -cm_name test1\n# 合并并生成报告:\nurg -dir ./cov/*.vdb -dbname merged.vdb -report urgReport\nverdi -cov -covdir merged.vdb \u0026","summary":"编译与仿真均需加上 -cm line+cond+fsm+tgl+branch 生成 .vdb 数据库；多用例跑完后用 urg 命令合并 .vdb 并输出 HTML 报告，或用 Verdi -cov 图形化分析覆盖率空洞。","points":["\u003cb\u003e代码覆盖率开关\u003c/b\u003e：\u003ccode\u003e-cm line+cond+fsm+tgl+branch\u003c/code\u003e（可按需开启）；可用 \u003ccode\u003e-cm_hier cov.cfg\u003c/code\u003e 指定只统计 DUT 模块而排除 Testbench 代码。","\u003cb\u003e功能覆盖率\u003c/b\u003e：只要 RTL/TB 里写了 SV \u003ccode\u003ecovergroup\u003c/code\u003e，VCS 会自动把功能覆盖率一并存入同一个 \u003ccode\u003e.vdb\u003c/code\u003e 数据库里。","\u003cb\u003e合并与查看\u003c/b\u003e：回归完所有 case 后，用 \u003ccode\u003eurg -dir *.vdb -dbname merged.vdb\u003c/code\u003e 合并全部覆盖率，用浏览器看 \u003ccode\u003eurgReport/dashboard.html\u003c/code\u003e 或用 \u003ccode\u003everdi -cov -covdir merged.vdb\u003c/code\u003e 逐行排查未覆盖点并导出 Waiver（\u003ccode\u003e.el\u003c/code\u003e 文件）。"],"followup":"每次仿真如果不加 -cm_name 指定独立名字，连续跑两个用例覆盖率会怎样？（答：如果都往同一个 \u003ccode\u003esimv.vdb\u003c/code\u003e 里写且不区分 \u003ccode\u003e-cm_name\u003c/code\u003e，后面的仿真结果会把前面的覆盖掉！）"},{"id":"EDA-08","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"怎么在仿真中 Dump FSDB 波形并用 Verdi 加载 Debug？","code":"initial begin\n  if ($test$plusargs(\"DUMP_FSDB\")) begin\n    $fsdbDumpfile(\"wave.fsdb\");\n    $fsdbDumpvars(0, tb_top);\n    $fsdbDumpMDA(); // 若需查看多维数组/RAM\n  end\nend","summary":"在 tb_top 的 initial 块调用 $fsdbDumpfile / $fsdbDumpvars（编译时链接 Verdi 的 PLI/novas 库并加 -kdb），跑完后用 verdi -dbdir simv.daidir -ssf wave.fsdb 打开波形与源码联动追踪。","points":["\u003cb\u003eDump 参数含义\u003c/b\u003e：\u003ccode\u003e$fsdbDumpvars(0, tb_top)\u003c/code\u003e 中的 \u003ccode\u003e0\u003c/code\u003e 表示从 \u003ccode\u003etb_top\u003c/code\u003e 开始递归 dump \u003cb\u003e所有子层次\u003c/b\u003e；设为 \u003ccode\u003e1\u003c/code\u003e 只 dump 顶层信号。","\u003cb\u003e数组/类调试\u003c/b\u003e：默认不 dump 二维数组（memory），需额外调用 \u003ccode\u003e$fsdbDumpMDA()\u003c/code\u003e；配合 \u003ccode\u003e$test$plusargs(\"DUMP_FSDB\")\u003c/code\u003e 可通过仿真命令行 \u003ccode\u003e+DUMP_FSDB\u003c/code\u003e 灵活开关波形。","\u003cb\u003eVerdi 追踪技巧\u003c/b\u003e：双击波形里出错的信号跳到源码 -\u003e 在源码按 \u003cb\u003eActive Annotation（显示当前时刻信号值）\u003c/b\u003e -\u003e 双击变量向前追驱动源（Trace Driver）或追负载（Trace Load），快速锁定根因！"],"followup":"如果仿真跑了很久，不想从 0ns 就开始 dump 巨大的波形，怎么控制只 dump 出错前后的某一段波形？（答：使用 \u003ccode\u003e$fsdbDumpoff\u003c/code\u003e 和 \u003ccode\u003e$fsdbDumpon\u003c/code\u003e 在指定时间或触发条件前后开关，或用 \u003ccode\u003e$fsdbAutoSwitchDumpfile\u003c/code\u003e 按大小自动切分滚动覆盖波形文件！）"},{"id":"EDA-09","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P0","title":"回归测试（Regression）中，怎么保证随机性且发现 Fail 后能 100% 精准复现？","code":"./simv +UVM_TESTNAME=rand_test +ntb_random_seed_automatic\n# 复现 Fail 时指定日志里打印的固定 seed:\n./simv +UVM_TESTNAME=rand_test +ntb_random_seed=987654321 +DUMP_FSDB","summary":"靠伪随机数生成器（PRNG）+ 随机种子（Seed）：回归时每个用例给不同种子（如自动种子）探索大状态空间；一旦 Fail，从日志取出那个唯一 Seed 重新运行，就能 100% 复现完全相同的激励和 Bug。","points":["\u003cb\u003e随机稳定性（Random Stability）\u003c/b\u003e：只要代码不变、种子不变，SV 约束求解器产生的随机序列是完全确定、可复现的。","\u003cb\u003e复现标准流程\u003c/b\u003e：回归脚本跑出 1 个 Fail -\u003e 查看该用例日志里的 \u003ccode\u003eseed\u003c/code\u003e（如 \u003ccode\u003eseed = 987654321\u003c/code\u003e）-\u003e 命令行固定传入 \u003ccode\u003e+ntb_random_seed=987654321 +DUMP_FSDB +UVM_VERBOSITY=UVM_HIGH\u003c/code\u003e 单跑复现并开 Verdi Debug。","\u003cb\u003e破坏随机稳定性的常见坑\u003c/b\u003e：在原有代码前面新增了新的随机调用或 \u003ccode\u003efork\u003c/code\u003e 线程，可能会改变后续对象的随机种子链，导致旧 seed 复现不出原来的 Bug（所以改代码调试时尽量用 \u003ccode\u003e$display\u003c/code\u003e，不要乱插 \u003ccode\u003e$urandom\u003c/code\u003e）。"],"followup":"在 SV 里做随机化时，为什么推荐用 $urandom / obj.randomize() 而尽量不要用 Verilog 的 $random？（答：\u003ccode\u003e$random\u003c/code\u003e 使用全局共享的单一随机种子池，多线程一变化就全乱；而 SV 的 \u003ccode\u003e$urandom\u003c/code\u003e 和 \u003ccode\u003erandomize()\u003c/code\u003e 为每个线程和每个对象维护独立的 RNG 状态，具备良好的\u003cb\u003e线程级/对象级随机稳定性\u003c/b\u003e！）"},{"id":"EDA-10","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P1","title":"芯片模块级（UT）验证的完整工程流程是怎样的？","code":"","summary":"核心六步走：吃透 Spec -\u003e 拆解验证点写 Verification Plan -\u003e 搭建 UVM 平台 -\u003e 冒烟测试（Smoke Test）-\u003e 写定向/随机用例并做回归 Debug -\u003e 覆盖率收敛与 Sign-off 评审。","points":["\u003cb\u003e1. 读 Spec \u0026amp; 写 VPlan\u003c/b\u003e：通读设计规格书，与设计工程师对齐模糊点，分解出完整的功能测试点（Feature List）、覆盖率点和异常场景，形成验证计划（VPlan）并组织评审。","\u003cb\u003e2. 搭验证环境（TB）\u003c/b\u003e：规划架构（Agent/VIP、Ref Model、Scoreboard、RAL、Assertion、Coverage），搭出可编译运行的 UVM 框架。","\u003cb\u003e3. 冒烟测试（Sanity/Smoke）\u003c/b\u003e：跑通最基本的复位、寄存器读写和一条数据通路，确认环境与 RTL 基本连通。","\u003cb\u003e4. 全面验证与回归\u003c/b\u003e：编写约束随机用例和定向边界用例，搭建自动化回归脚本，提交 Bug（Jira/Bugzilla）并跟踪设计修复。","\u003cb\u003e5. 覆盖率收敛 \u0026amp; Sign-off\u003c/b\u003e：分析代码/功能/断言覆盖率空洞，补用例或评审合理 Waiver，最终达成 0 Error + 覆盖率达标，完成签核（Sign-off）。"],"followup":"你认为验证工程师在整个流程里最容易漏测的是哪类 Bug？（答：1）Spec 没写清楚的\u003cb\u003e边界条件与异常场景\u003c/b\u003e（如突发中途复位、满时读写、非法配置组合）；2）多模块并发交互和背压反压场景；3）功能覆盖率本身漏写了测试点。）"},{"id":"EDA-11","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P1","title":"定向测试（Directed Test）和受约束随机测试（CRV）各有什么优缺点？怎么结合？","code":"","summary":"定向测试精准高效、适合测主通路和极窄边界点，但难发现意料之外的组合 Bug；CRV 自动探索海量交叉组合、抓深层 Corner Case 能力极强，但前期搭平台和收尾打最后 5% 覆盖率成本高。","points":["\u003cb\u003e定向测试（Directed）\u003c/b\u003e：人工把激励一步步写死。优点是上手快、调试直观；缺点是“只能测到你提前想到的场景”，工作量随复杂度呈指数爆炸。","\u003cb\u003e受约束随机（CRV）\u003c/b\u003e：靠 SV 约束 + 种子自动批量产生合法激励，配合自动比对（Scoreboard）和功能覆盖率反馈。能发现大量连设计工程师都想不到的奇葩组合 Bug！","\u003cb\u003e业界最佳组合\u003c/b\u003e：前期用少量定向用例做 \u003cb\u003eSmoke/Sanity\u003c/b\u003e 通路打通 -\u003e 中期靠 \u003cb\u003eCRV 回归\u003c/b\u003e把覆盖率一口气刷到 90%~95% -\u003e 后期针对 CRV 极难撞到的最后几个死角（如特定错误序列）写少量\u003cb\u003e定向用例\u003c/b\u003e精准补齐到 100%。"],"followup":"做 CRV 时，如果约束写得太紧和写得太松分别会有什么问题？（答：太紧会退化成定向测试、丢失随机探索空间；太松会产生大量非法激励导致报错或把大量算力浪费在无意义的普通状态上，迟迟打不到边界值——需要用 \u003ccode\u003edist\u003c/code\u003e 权重把边界值概率调高！）"},{"id":"EDA-12","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P1","title":"什么是门级仿真（GLS / 后仿）？它和 RTL 前仿有什么区别？主要验证什么？","code":"","summary":"GLS（Gate-Level Simulation）是对综合或布局布线（P\u0026R）后生成的门级网表（含标准单元和 SDF 反标延时）做的仿真；虽然速度极慢，但能查出 STA 漏掉的异步时序、X 态初始化和综合优化错误。","points":["\u003cb\u003e与前仿的区别\u003c/b\u003e：前仿跑的是功能 RTL（零延时，快）；后仿跑的是带工艺库标准单元的门级网表（分零延时网表仿和带 \u003cb\u003eSDF 时序反标\u003c/b\u003e的带延时后仿），速度通常慢 10~50 倍。","\u003cb\u003e后仿核心查什么\u003c/b\u003e：1）\u003cb\u003e复位与 X 态传播\u003c/b\u003e（未复位寄存器在门级可能引发灾难性 X 态扩散，前仿常因 2-state/if-else 掩盖）；2）\u003cb\u003e跨时钟域与伪路径时序\u003c/b\u003e（STA 被设为 false_path/multicycle_path 没查到的真实路径违例）；3）\u003cb\u003eDFT 扫描链 / 上电初始化序列 / 综合工具误优化\u003c/b\u003e。","\u003cb\u003e验证策略\u003c/b\u003e：因为后仿太慢，不会把全部前仿回归重跑一遍，而是精选代表性的 Smoke、低功耗、复位、时钟切换和关键高速通路用例跑后仿。"],"followup":"后仿里最常见的崩溃现象是什么？（答：\u003cb\u003eX 态传播（X-Propagation）\u003c/b\u003e！比如异步同步器第一级触发器采样违背 Setup/Hold 时，工艺库模型会吐出 \u003ccode\u003eX\u003c/code\u003e，若没给同步器第一级关掉 timing check（\u003ccode\u003e+notimingcheck\u003c/code\u003e / tcheck 文件），整个芯片都会被 X 态染红！）"},{"id":"EDA-13","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P1","title":"Python / Perl / Shell 脚本在 IC 验证工作中主要用来干什么？","code":"","summary":"主要用于验证自动化提效：回归测试调度与日志解析、从 Excel 自动生成代码（如 RAL/寄存器表/连线）、生成复杂算法测试激励（Golden Data）以及覆盖率统计报表。","points":["\u003cb\u003e回归测试脚本（Regression Runner）\u003c/b\u003e：自动读取用例清单，批量调用 LSF/VCS 并行跑上百个 seed，跑完自动正则扫描 \u003ccode\u003eUVM_ERROR/FATAL\u003c/code\u003e 汇总生成 PASS/FAIL 邮件或表格报告。","\u003cb\u003e代码自动生成\u003c/b\u003e：解析 Excel/CSV/XML 寄存器表自动生成 UVM RAL 寄存器模型、RTL 寄存器代码或顶层信号连接，杜绝手写低级笔误。","\u003cb\u003e参考模型与数据生成\u003c/b\u003e：在图像、AI、通信类芯片中，常用 Python（NumPy/PyTorch）生成输入激励文件和期望输出文件（Golden Reference）供 SV/UVM 比对。"],"followup":"Shell 和 Python 在写验证脚本时你一般怎么选？（答：几行到几十行的简单文件批处理、调 EDA 命令串流程用 \u003cb\u003eShell / Makefile\u003c/b\u003e 最快；涉及复杂正则解析、Excel/JSON 处理、数据结构统计或生成 Golden 数据时优先用 \u003cb\u003ePython\u003c/b\u003e，可维护性高得多。）"},{"id":"EDA-14","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P1","title":"在 Linux 服务器上用 Vim 看代码和写代码，最常用的高效快捷键有哪些？","code":"","summary":"IC 工程师几乎天天在 Linux 终端里用 Vim：熟练掌握跳转（gg/G/行号G）、搜索（/、*、n）、复制粘贴删行（yy/p/dd）、列块编辑（Ctrl+v）和全局替换（:%s/a/b/gc）就能极大提效。","points":["\u003cb\u003e快速移动\u003c/b\u003e：\u003ccode\u003egg\u003c/code\u003e 跳文件首、\u003ccode\u003eG\u003c/code\u003e 跳文件尾、\u003ccode\u003e:120\u003c/code\u003e 跳第 120 行、\u003ccode\u003e%\u003c/code\u003e 在成对括号 \u003ccode\u003e()/[]/{}\u003c/code\u003e 间跳转。","\u003cb\u003e高频搜索\u003c/b\u003e：光标放变量上按 \u003ccode\u003e*\u003c/code\u003e 向下搜同词、\u003ccode\u003e#\u003c/code\u003e 向上搜、\u003ccode\u003en/N\u003c/code\u003e 切换下一个/上一个。","\u003cb\u003e编辑神技\u003c/b\u003e：\u003ccode\u003edd\u003c/code\u003e 删行、\u003ccode\u003eyy\u003c/code\u003e 复制行、\u003ccode\u003ep\u003c/code\u003e 粘贴、\u003ccode\u003eu\u003c/code\u003e 撤销、\u003ccode\u003eCtrl+r\u003c/code\u003e 重做；\u003cb\u003e\u003ccode\u003eCtrl+v\u003c/code\u003e 进入列块模式\u003c/b\u003e（验证写几十行端口例化/批量加注释神器：选列 -\u003e \u003ccode\u003eI\u003c/code\u003e 输入 -\u003e 按两下 Esc）。","\u003cb\u003e批量替换与分屏\u003c/b\u003e：\u003ccode\u003e:%s/old/new/gc\u003c/code\u003e 全局交互替换；\u003ccode\u003e:vsp file2\u003c/code\u003e 垂直分屏对照看 RTL 和 TB，\u003ccode\u003eCtrl+w w\u003c/code\u003e 切窗口。"],"followup":"在 Vim 里怎么取消搜索完一直高亮的黄色底纹？（答：命令模式输入 \u003ccode\u003e:noh\u003c/code\u003e（nohighlight）即可瞬间取消高亮。）"},{"id":"EDA-15","module":"EDA","moduleName":"Linux / 脚本 / EDA","priority":"P1","title":"团队协作中 Git 常用命令有哪些？git merge 和 git rebase 有什么区别？","code":"","summary":"日常用 status/diff/add/commit/pull/push/branch/stash；merge 保留真实分叉并产生合并节点，rebase 把当前分支提交“搬家”接到目标分支最新顶端形成一条直线历史。","points":["\u003cb\u003e高频保命命令\u003c/b\u003e：\u003ccode\u003egit status\u003c/code\u003e 看改动、\u003ccode\u003egit diff\u003c/code\u003e 看差异、\u003ccode\u003egit stash\u003c/code\u003e / \u003ccode\u003egit stash pop\u003c/code\u003e 临时暂存未写完的代码方便切分支、\u003ccode\u003egit log --oneline --graph\u003c/code\u003e 看提交树。","\u003cb\u003emerge vs rebase\u003c/b\u003e：\u003ccode\u003egit merge\u003c/code\u003e 保留完整分支合并记录（安全、不改历史）；\u003ccode\u003egit rebase\u003c/code\u003e 让提交历史干净成一条直线，但会改写 commit hash，\u003cb\u003e绝对不要对已经 push 给别人共享的公共分支（如 main）做 rebase\u003c/b\u003e！","\u003cb\u003e回退区分\u003c/b\u003e：\u003ccode\u003egit revert\u003c/code\u003e 新增一个反向提交来撤销（安全，适合已 push 的提交）；\u003ccode\u003egit reset --hard\u003c/code\u003e 直接抹掉历史记录（只适合本地未推送的提交）。"],"followup":"如果正在开发一个新验证用例写到一半，突然需要切到主分支帮同事复现一个紧急 Bug，不想把写了一半的脏代码 commit 上去怎么办？（答：执行 \u003ccode\u003egit stash\u003c/code\u003e 把当前工作区改动暂存起来，切分支查完 Bug 切回来后再 \u003ccode\u003egit stash pop\u003c/code\u003e 恢复现场！）"}];
+
+const MODULES = [
+  { key: 'ALL', label: '全部' },
+  { key: 'SV', label: 'SV' },
+  { key: 'UVM', label: 'UVM' },
+  { key: 'DIGITAL', label: '数电/Verilog' },
+  { key: 'BUS', label: 'APB/AXI' },
+  { key: 'EDA', label: 'Linux/EDA' }
+];
+
+const MOD_NAME_MAP = {
+  SV: 'SystemVerilog',
+  UVM: 'UVM 方法学',
+  DIGITAL: '数电 & Verilog',
+  BUS: 'APB / AXI 总线',
+  EDA: 'Linux / 脚本 / EDA'
+};
+
+const STORAGE_KEY = 'dv_bagu_state_v1';
+
+let state = loadState();
+let viewMode = 'flash';
+let currentMod = 'ALL';
+let isShuffle = false;
+let filteredList = [];
+let currentIndex = 0;
+let isRevealed = false;
+let searchQuery = '';
+let expandedIds = new Set();
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        records: parsed.records || {},
+        stars: parsed.stars || {},
+        customQuestions: parsed.customQuestions || [],
+        dailyCount: parsed.dailyCount || {},
+        theme: parsed.theme || 'light'
+      };
+    }
+  } catch (e) {}
+  return { records: {}, stars: {}, customQuestions: [], dailyCount: {}, theme: 'light' };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function getAllQuestions() {
+  return [...BUILTIN_QUESTIONS, ...state.customQuestions];
+}
+
+function isDue(qid) {
+  const rec = state.records[qid];
+  if (!rec) return false;
+  if (rec.status === 'hard') return true;
+  if (!rec.nextDue) return false;
+  return Date.now() >= rec.nextDue;
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
+  document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+
+function toggleTheme() {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  saveState();
+  applyTheme();
+}
+
+function renderModuleChips() {
+  const all = getAllQuestions();
+  const container = document.getElementById('moduleChips');
+  container.innerHTML = MODULES.map(m => {
+    const cnt = m.key === 'ALL' ? all.length : all.filter(q => q.module === m.key).length;
+    return `<button class="chip ${currentMod === m.key ? 'active' : ''}" onclick="selectModule('${m.key}')">${m.label} (${cnt})</button>`;
+  }).join('');
+}
+
+function selectModule(mod) {
+  currentMod = mod;
+  renderModuleChips();
+  applyFilters();
+}
+
+function toggleShuffle() {
+  isShuffle = !isShuffle;
+  const btn = document.getElementById('shuffleBtn');
+  btn.textContent = isShuffle ? '🔀 随机中' : '🔀 顺序';
+  btn.classList.toggle('active', isShuffle);
+  applyFilters();
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function applyFilters(preserveId = null) {
+  const all = getAllQuestions();
+  const pri = document.getElementById('priorityFilter').value;
+  const st = document.getElementById('statusFilter').value;
+
+  let list = all.filter(q => {
+    if (currentMod !== 'ALL' && q.module !== currentMod) return false;
+    if (pri !== 'ALL' && q.priority !== pri) return false;
+    const rec = state.records[q.id];
+    if (st === 'DUE') return isDue(q.id);
+    if (st === 'UNMASTERED') return !rec || rec.status !== 'mastered';
+    if (st === 'HARD') return rec && rec.status === 'hard';
+    if (st === 'NEW') return !rec;
+    if (st === 'STAR') return !!state.stars[q.id];
+    return true;
+  });
+
+  if (isShuffle) list = shuffleArray(list);
+  filteredList = list;
+
+  if (preserveId) {
+    const idx = filteredList.findIndex(q => q.id === preserveId);
+    currentIndex = idx >= 0 ? idx : Math.min(currentIndex, Math.max(0, filteredList.length - 1));
+  } else {
+    currentIndex = 0;
+  }
+  isRevealed = false;
+  updateStats();
+  renderCurrentView();
+}
+
+function updateStats() {
+  const all = getAllQuestions();
+  const total = all.length;
+  let mastered = 0, fuzzy = 0, hard = 0, due = 0;
+  all.forEach(q => {
+    const r = state.records[q.id];
+    if (r) {
+      if (r.status === 'mastered') mastered++;
+      else if (r.status === 'fuzzy') fuzzy++;
+      else if (r.status === 'hard') hard++;
+      if (isDue(q.id)) due++;
+    }
+  });
+  document.getElementById('totalCountBadge').textContent = `${total} 题`;
+  document.getElementById('statMastered').textContent = mastered;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDue').textContent = due;
+  document.getElementById('statToday').textContent = state.dailyCount[todayStr()] || 0;
+
+  document.getElementById('barMastered').style.width = total ? `${(mastered/total)*100}%` : '0%';
+  document.getElementById('barFuzzy').style.width = total ? `${(fuzzy/total)*100}%` : '0%';
+  document.getElementById('barHard').style.width = total ? `${(hard/total)*100}%` : '0%';
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('modeFlashBtn').classList.toggle('active', mode === 'flash');
+  document.getElementById('modeListBtn').classList.toggle('active', mode === 'list');
+  document.getElementById('flashView').style.display = mode === 'flash' ? 'block' : 'none';
+  document.getElementById('listView').style.display = mode === 'list' ? 'block' : 'none';
+  document.getElementById('bottomDock').style.display = mode === 'flash' ? 'block' : 'none';
+  renderCurrentView();
+}
+
+function statusBadgeHtml(qid) {
+  const r = state.records[qid];
+  if (!r) return '';
+  if (r.status === 'mastered') return `<span class="badge badge-status-mastered">已掌握 ×${r.streak || 1}</span>`;
+  if (r.status === 'fuzzy') return `<span class="badge badge-status-fuzzy">模糊</span>`;
+  if (r.status === 'hard') return `<span class="badge badge-status-hard">需重刷</span>`;
+  return '';
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderFlashView() {
+  const container = document.getElementById('flashView');
+  const dock = document.getElementById('dockInner');
+
+  if (!filteredList.length) {
+    container.innerHTML = `<div class="empty-state">
+      <div style="font-size:32px;margin-bottom:8px">🎉</div>
+      <div style="font-weight:700;color:var(--text);margin-bottom:6px">当前筛选条件下没有题目了</div>
+      <div style="font-size:13px">可以切换上方模块或状态筛选继续刷题</div>
+    </div>`;
+    dock.innerHTML = `<button class="dock-btn btn-reveal" onclick="resetFilters()">重置筛选，看全部题目</button>`;
+    return;
+  }
+
+  const q = filteredList[currentIndex];
+  const starred = !!state.stars[q.id];
+  const codeBlock = q.code ? `<pre class="code-block"><code>${escapeHtml(q.code)}</code></pre>` : '';
+
+  const answerHtml = isRevealed ? `
+    <div class="answer-box" onclick="event.stopPropagation()">
+      <div class="summary-box">
+        <span class="summary-label">核心一句话结论</span>
+        ${q.summary}
+      </div>
+      <ul class="points-list">
+        ${q.points.map(p => `<li>${p}</li>`).join('')}
+      </ul>
+      ${q.followup ? `
+        <div class="followup-box">
+          <div class="followup-title">🎯 面试官常见追问</div>
+          <div>${q.followup}</div>
+        </div>
+      ` : ''}
+    </div>
+  ` : `<div class="tap-hint">轻点卡片任意处 或 点击下方按钮查看答案</div>`;
+
+  container.innerHTML = `
+    <div class="card" onclick="toggleReveal()">
+      <div class="card-meta">
+        <div class="badges">
+          <span class="badge badge-mod">${q.moduleName}</span>
+          <span class="badge ${q.priority === 'P0' ? 'badge-p0' : 'badge-p1'}">${q.priority === 'P0' ? 'P0 必考' : 'P1 高频'}</span>
+          <span class="badge badge-id">${q.id}</span>
+          ${statusBadgeHtml(q.id)}
+        </div>
+        <button class="star-btn ${starred ? 'starred' : ''}" onclick="event.stopPropagation(); toggleStar('${q.id}')" title="收藏">
+          ${starred ? '★' : '☆'}
+        </button>
+      </div>
+      <h2 class="q-title">${q.title}</h2>
+      ${codeBlock}
+      ${answerHtml}
+    </div>
+    <div class="card-nav">
+      <button class="nav-btn" onclick="prevCard()" ${currentIndex === 0 ? 'disabled' : ''}>← 上一题</button>
+      <span>第 <strong>${currentIndex + 1}</strong> / ${filteredList.length} 题</span>
+      <button class="nav-btn" onclick="nextCard()" ${currentIndex >= filteredList.length - 1 ? 'disabled' : ''}>下一题 →</button>
+    </div>
+    <div class="kbd-hint">快捷键：空格翻面 · 1 忘了 · 2 模糊 · 3 掌握 · ←/→ 切题</div>
+  `;
+
+  if (!isRevealed) {
+    dock.innerHTML = `<button class="dock-btn btn-reveal" onclick="toggleReveal()">查看答案<small>先在脑子里组织 10 秒回答</small></button>`;
+  } else {
+    dock.innerHTML = `
+      <button class="dock-btn btn-hard" onclick="rateCard('hard')">忘了 / 重刷<small>加入错题本</small></button>
+      <button class="dock-btn btn-fuzzy" onclick="rateCard('fuzzy')">模糊<small>1 天后复习</small></button>
+      <button class="dock-btn btn-mastered" onclick="rateCard('mastered')">已掌握<small>拉长间隔</small></button>
+    `;
+  }
+}
+
+function renderListView() {
+  const container = document.getElementById('listResults');
+  const qLower = searchQuery.trim().toLowerCase();
+  const list = filteredList.filter(q => {
+    if (!qLower) return true;
+    return (
+      q.title.toLowerCase().includes(qLower) ||
+      q.summary.toLowerCase().includes(qLower) ||
+      q.points.join(' ').toLowerCase().includes(qLower) ||
+      (q.followup || '').toLowerCase().includes(qLower) ||
+      q.id.toLowerCase().includes(qLower)
+    );
+  });
+
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-state">没有匹配的题目</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map((q) => {
+    const exp = expandedIds.has(q.id);
+    const starred = !!state.stars[q.id];
+    return `
+      <div class="list-item">
+        <div class="list-head" onclick="toggleListExpand('${q.id}')">
+          <div style="flex:1">
+            <div class="badges">
+              <span class="badge badge-mod">${q.moduleName}</span>
+              <span class="badge ${q.priority === 'P0' ? 'badge-p0' : 'badge-p1'}">${q.priority}</span>
+              <span class="badge badge-id">${q.id}</span>
+              ${statusBadgeHtml(q.id)}
+            </div>
+            <div class="list-title">${q.title}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:4px">
+            <button class="star-btn ${starred ? 'starred' : ''}" onclick="event.stopPropagation(); toggleStar('${q.id}')">${starred ? '★' : '☆'}</button>
+          </div>
+        </div>
+        ${exp ? `
+          <div class="list-body">
+            ${q.code ? `<pre class="code-block"><code>${escapeHtml(q.code)}</code></pre>` : ''}
+            <div class="summary-box"><span class="summary-label">核心结论</span>${q.summary}</div>
+            <ul class="points-list">${q.points.map(p => `<li>${p}</li>`).join('')}</ul>
+            ${q.followup ? `<div class="followup-box"><div class="followup-title">🎯 常见追问</div>${q.followup}</div>` : ''}
+            <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+              <button class="icon-btn" onclick="jumpToFlash('${q.id}')">用闪卡刷这题 →</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCurrentView() {
+  if (viewMode === 'flash') renderFlashView();
+  else renderListView();
+}
+
+function onSearchInput(val) {
+  searchQuery = val;
+  renderListView();
+}
+
+function toggleListExpand(qid) {
+  if (expandedIds.has(qid)) expandedIds.delete(qid);
+  else expandedIds.add(qid);
+  renderListView();
+}
+
+function jumpToFlash(qid) {
+  const idx = filteredList.findIndex(q => q.id === qid);
+  if (idx >= 0) currentIndex = idx;
+  isRevealed = false;
+  setViewMode('flash');
+}
+
+function toggleReveal() {
+  if (!filteredList.length) return;
+  isRevealed = !isRevealed;
+  renderFlashView();
+}
+
+function prevCard() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    isRevealed = false;
+    renderFlashView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function nextCard() {
+  if (currentIndex < filteredList.length - 1) {
+    currentIndex++;
+    isRevealed = false;
+    renderFlashView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function rateCard(level) {
+  if (!filteredList.length) return;
+  const q = filteredList[currentIndex];
+  const prev = state.records[q.id] || { streak: 0 };
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+
+  let nextDue = now;
+  let streak = prev.streak || 0;
+  if (level === 'hard') {
+    streak = 0;
+    nextDue = now;
+  } else if (level === 'fuzzy') {
+    streak = 1;
+    nextDue = now + 1 * DAY;
+  } else if (level === 'mastered') {
+    streak = streak + 1;
+    const days = streak === 1 ? 3 : streak === 2 ? 7 : streak === 3 ? 14 : 30;
+    nextDue = now + days * DAY;
+  }
+
+  state.records[q.id] = { status: level, streak, lastReviewed: now, nextDue };
+  const t = todayStr();
+  state.dailyCount[t] = (state.dailyCount[t] || 0) + 1;
+  saveState();
+  updateStats();
+
+  if (currentIndex < filteredList.length - 1) {
+    currentIndex++;
+    isRevealed = false;
+    renderFlashView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    isRevealed = false;
+    applyFilters();
+  }
+}
+
+function toggleStar(qid) {
+  if (state.stars[qid]) delete state.stars[qid];
+  else state.stars[qid] = true;
+  saveState();
+  renderCurrentView();
+}
+
+function resetFilters() {
+  currentMod = 'ALL';
+  document.getElementById('priorityFilter').value = 'ALL';
+  document.getElementById('statusFilter').value = 'ALL';
+  renderModuleChips();
+  applyFilters();
+}
+
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function openDataModal() { document.getElementById('dataModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function saveCustomQuestion() {
+  const mod = document.getElementById('newMod').value;
+  const pri = document.getElementById('newPri').value;
+  const title = document.getElementById('newTitle').value.trim();
+  const summary = document.getElementById('newSummary').value.trim();
+  const pointsRaw = document.getElementById('newPoints').value.trim();
+  const followup = document.getElementById('newFollowup').value.trim();
+
+  if (!title || !summary) {
+    alert('请至少填写「题目」和「核心一句话结论」');
+    return;
+  }
+  const points = pointsRaw ? pointsRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [summary];
+  const id = `CUSTOM-${Date.now().toString().slice(-5)}`;
+  state.customQuestions.push({
+    id,
+    module: mod,
+    moduleName: MOD_NAME_MAP[mod] || mod,
+    priority: pri,
+    title,
+    code: '',
+    summary,
+    points,
+    followup
+  });
+  saveState();
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newSummary').value = '';
+  document.getElementById('newPoints').value = '';
+  document.getElementById('newFollowup').value = '';
+  closeModal('addModal');
+  renderModuleChips();
+  applyFilters(id);
+}
+
+function exportProgress() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `dv_bagu_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importProgress(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      state = {
+        records: data.records || {},
+        stars: data.stars || {},
+        customQuestions: data.customQuestions || [],
+        dailyCount: data.dailyCount || {},
+        theme: data.theme || state.theme
+      };
+      saveState();
+      applyTheme();
+      renderModuleChips();
+      applyFilters();
+      closeModal('dataModal');
+      alert('导入成功！');
+    } catch (err) {
+      alert('导入失败：JSON 格式不正确');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function resetProgress() {
+  if (!confirm('确定要清空所有刷题进度与收藏记录吗？（自定义题目会保留）')) return;
+  state.records = {};
+  state.stars = {};
+  state.dailyCount = {};
+  saveState();
+  applyFilters();
+  closeModal('dataModal');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (viewMode !== 'flash') return;
+  if (document.querySelector('.modal-backdrop.open')) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); toggleReveal(); }
+  else if (e.key === 'ArrowLeft') prevCard();
+  else if (e.key === 'ArrowRight') nextCard();
+  else if (isRevealed && e.key === '1') rateCard('hard');
+  else if (isRevealed && e.key === '2') rateCard('fuzzy');
+  else if (isRevealed && e.key === '3') rateCard('mastered');
+});
+
+applyTheme();
+renderModuleChips();
+applyFilters();
+</script>
+</body>
+</html>

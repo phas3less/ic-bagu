@@ -1,0 +1,305 @@
+[
+  {
+    "id": "BUS-01",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AMBA 总线家族（APB、AHB、AXI）各自的定位和典型应用场景是什么？",
+    "code": "",
+    "summary": "APB 面向低速低功耗外设配置；AHB 面向中等性能单主/多主片上共享总线；AXI 面向高性能、高带宽、多主乱序流水线系统互联。",
+    "points": [
+      "<b>APB（Advanced Peripheral Bus）</b>：非流水线、无 Burst、信号极简、功耗极低；用于 UART/I2C/SPI/Timer/GPIO 及各高速 IP 的<b>控制状态寄存器（CSR）配置通道</b>。",
+      "<b>AHB（Advanced High-performance Bus）</b>：两级流水线（地址相 + 数据相），支持 Burst 和多主仲裁，但读写共享同一套地址线、不支持乱序；常用于 MCU（如 Cortex-M）主总线。",
+      "<b>AXI（Advanced eXtensible Interface）</b>：5 个完全独立的读写通道，支持 Outstanding、乱序（Out-of-Order）、非对齐传输和 Burst；是现代 SoC（CPU/GPU/DMA/DDR 控制器）的高速骨干互联标准。"
+    ],
+    "followup": "一颗典型 SoC 里，一个高速 DMA 或 AI 加速器通常会同时挂哪两种 AMBA 接口？（答：挂一条 <b>APB Slave</b> 接口让 CPU 配寄存器，再挂一条 <b>AXI Master</b> 接口去 DDR 高速搬运数据！）"
+  },
+  {
+    "id": "BUS-02",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "APB 总线的核心信号有哪些？请描述其三个工作状态及跳转条件。",
+    "code": "IDLE   : PSEL=0, PENABLE=0\nSETUP  : PSEL=1, PENABLE=0 (固定持续1拍)\nACCESS : PSEL=1, PENABLE=1 (直到 PREADY=1 结束)",
+    "summary": "核心信号有 PCLK/PRESETn/PADDR/PWRITE/PSEL/PENABLE/PWDATA/PRDATA/PREADY/PSLVERR；状态机在 IDLE -> SETUP -> ACCESS 之间切换。",
+    "points": [
+      "<b>IDLE</b>：空闲态，<code>PSEL=0, PENABLE=0</code>。有传输请求时进入 SETUP。",
+      "<b>SETUP</b>：<code>PSEL=1, PENABLE=0</code>，同时给出 <code>PADDR</code>、<code>PWRITE</code> 和（写时）<code>PWDATA</code>。<b>只停留 1 个周期</b>，下一拍无条件进入 ACCESS。",
+      "<b>ACCESS</b>：<code>PSEL=1, PENABLE=1</code>。若 <code>PREADY=0</code> 则留在 ACCESS 等待（插入 Wait State）；当 <code>PREADY=1</code> 时本笔传输完成——若紧接着还有下一笔传输则直接跳回 <b>SETUP</b>（背靠背），否则回到 <b>IDLE</b>。"
+    ],
+    "followup": "APB 传输最少需要几个时钟周期完成一笔读写？（答：最少 <b>2 个时钟周期</b>（1 拍 SETUP + 1 拍 ACCESS），因为 APB 不支持流水线，无法做到 1 拍一笔。）"
+  },
+  {
+    "id": "BUS-03",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "APB 写传输和读传输（含等待状态 PREADY=0）的采样时机分别是什么？",
+    "code": "",
+    "summary": "无论读写，传输真正完成的标志都是 PSEL=1 && PENABLE=1 && PREADY=1 时的 PCLK 上升沿：写操作在此刻由 Slave 采入 PWDATA，读操作在此刻由 Master 采入 PRDATA。",
+    "points": [
+      "<b>写传输</b>：T1 拍（SETUP）Master 拉高 <code>PSEL</code> 并驱动 <code>PADDR/PWRITE=1/PWDATA</code>；T2 拍（ACCESS）拉高 <code>PENABLE</code>；若 T2 拍 <code>PREADY=0</code> 则保持所有控制和写数据不变，直到某一拍上升沿采到 <code>PREADY=1</code>，写完成。",
+      "<b>读传输</b>：T1 拍 <code>PWRITE=0, PSEL=1</code>；T2 拍 <code>PENABLE=1</code>；Slave 可以在 <code>PREADY=0</code> 时慢慢准备数据，但在拉高 <code>PREADY=1</code> 的那一拍<b>必须把有效的 <code>PRDATA</code> 放到总线上</b>供 Master 采样。",
+      "<b>PSLVERR 有效性</b>：<code>PSLVERR</code> 只在传输最后一拍（<code>PSEL & PENABLE & PREADY</code>）采样有效，平时不关心。"
+    ],
+    "followup": "如果一个简单的 APB 寄存器 Slave 永远能在 1 拍内响应，它的 PREADY 可以直接接死 1'b1 吗？（答：可以！协议明确允许无等待 Slave 直接将 <code>PREADY</code> 恒置 1。）"
+  },
+  {
+    "id": "BUS-04",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "APB 在 SETUP 进入 ACCESS 以及等待期间，哪些信号必须保持稳定不变？",
+    "code": "",
+    "summary": "从 SETUP 拍开始直到 ACCESS 拍 PREADY=1 传输结束，PADDR、PWRITE、PSEL、PENABLE（进入 ACCESS 后）、PWDATA（写时）、PSTRB、PPROT 必须全程保持稳定不变。",
+    "points": [
+      "<b>协议检查重点（SVA 必写断言）</b>：只要处于 <code>PSEL=1</code> 且尚未握手完成（SETUP 到 ACCESS 等待结束期间），地址 <code>PADDR</code>、方向 <code>PWRITE</code>、写数据 <code>PWDATA</code>、字节选通 <code>PSTRB</code> 都绝对不允许翻转。",
+      "<b>PSEL 不能撤回</b>：一旦进入 SETUP 拉高 <code>PSEL</code>，必须走完 ACCESS 并等到 <code>PREADY=1</code> 才能拉低 <code>PSEL</code>（不能中途反悔取消）。",
+      "<b>验证应用</b>：在写 APB Monitor 或 SVA Protocol Checker 时，这几条稳定性规则是最核心的检查点。"
+    ],
+    "followup": "在写 APB 验证用例时，为了把 APB 协议测全，应该重点覆盖哪些场景？（答：1）无等待（PREADY 恒 1）与随机反压（PREADY 随机拉低多拍）；2）背靠背（Back-to-Back）连续读写、读后写、写后读；3）PSLVERR 错误响应；4）PSTRB 非全 1 字节写；5）访问非法/未映射地址。）"
+  },
+  {
+    "id": "BUS-05",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P1",
+    "title": "APB2、APB3、APB4 三个版本之间主要演进了哪些信号？",
+    "code": "",
+    "summary": "APB2 最基础（无等待无报错）；APB3 新增了 PREADY（反压等待）和 PSLVERR（错误指示）；APB4 新增了 PPROT（安全/特权保护）和 PSTRB（字节写选通）。",
+    "points": [
+      "<b>APB2</b>：只有 <code>PADDR/PSEL/PENABLE/PWRITE/PWDATA/PRDATA</code>，Slave 必须固定 2 拍完成，不能插等待周期。",
+      "<b>APB3</b>：新增 <b><code>PREADY</code></b>（允许慢速 Slave 延长 ACCESS 阶段）和 <b><code>PSLVERR</code></b>（指示地址越界/写只读寄存器等错误）。",
+      "<b>APB4</b>：新增 <b><code>PSTRB[DATA_W/8-1:0]</code></b>（支持按字节部分写入，读操作时必须全 0）和 <b><code>PPROT[2:0]</code></b>（指示特权/安全/指令或数据访问属性）。"
+    ],
+    "followup": "APB 读传输时，PSTRB 应该驱动成什么值？（答：APB4 规范明确要求，读传输（<code>PWRITE=0</code>）时 Master 必须把 <code>PSTRB</code> 全部驱动为 <b>0</b>。）"
+  },
+  {
+    "id": "BUS-06",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AHB 总线的核心特点是什么？它的两级流水线是怎么运作的？",
+    "code": "",
+    "summary": "AHB 把每笔传输拆成 Address Phase（1 拍）和 Data Phase（1 或多拍），第 N 笔的数据相与第 N+1 笔的地址相完全重叠，理想情况下每拍可完成 1 笔数据传输。",
+    "points": [
+      "<b>两级流水线</b>：T1 拍发送 Transfer A 的地址和控制信号（<code>HADDR/HWRITE/HTRANS/HSIZE/HBURST</code>）；T2 拍同时传输 Transfer A 的数据（<code>HWDATA/HRDATA</code>）并发送 Transfer B 的地址！",
+      "<b>反压机制</b>：如果 Slave 在 T2 拍还没准备好 Transfer A 的数据，就拉低 <code>HREADY=0</code>，此时不仅 Transfer A 的数据相被延长，<b>紧随其后的 Transfer B 的地址相也必须同步延长保持不变</b>。",
+      "<b>对比 AXI</b>：AHB 只有一套共享地址线，不能同时发读地址和写地址，且不支持乱序（Out-of-Order）。"
+    ],
+    "followup": "为什么 AHB 的 HREADY 既是 Slave 的输出（HREADYOUT），又是 Slave 的输入（HREADY）？（答：因为 AHB 总线上挂着多个 Slave，当前正在被选中的 Slave 必须知道上一笔发往别的 Slave 的数据相是否已经完成（看全局多路复用后的 HREADY），才能判断自己何时开始新一笔传输！）"
+  },
+  {
+    "id": "BUS-07",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P1",
+    "title": "AHB 中 HTRANS 的 4 种传输类型是什么？BUSY 和 IDLE 的区别是什么？",
+    "code": "",
+    "summary": "HTRANS 有 IDLE(00)、BUSY(01)、NONSEQ(10)、SEQ(11) 四种；IDLE 表示完全无传输，BUSY 表示 Master 正在一笔 Burst 传输中途临时插入空闲等待但 Burst 还没结束。",
+    "points": [
+      "<b>IDLE（2'b00）</b>：Master 当前不需要进行数据传输（Slave 必须直接返回 OKAY 响应且零等待）。",
+      "<b>BUSY（2'b01）</b>：Master 在一个 Burst 传输的中间暂时还没准备好下一拍数据，插入 BUSY 暂停（地址应指向下一拍 SEQ 的地址，Slave 同样忽略并回 OKAY）。",
+      "<b>NONSEQ（2'b10）</b>：表示单次传输（SINGLE）或一个 Burst 传输的<b>第一拍</b>。",
+      "<b>SEQ（2'b11）</b>：表示一个 Burst 传输的<b>后续连续拍</b>（地址按 HSIZE 和 HBURST 规则递增/回绕）。"
+    ],
+    "followup": "一个 Burst 传输的最后一拍后面可以接 BUSY 吗？（答：不可以！定长 Burst（如 INCR4）的最后一拍结束后，后面只能接 IDLE 或新一笔 NONSEQ，不能接 BUSY；只有不定长 INCR 的末尾允许接 BUSY。）"
+  },
+  {
+    "id": "BUS-08",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI4 协议有哪 5 个独立通道？为什么读写通道要彻底分离？",
+    "code": "写相关: AW (写地址) + W (写数据) + B (写响应)\n读相关: AR (读地址) + R (读数据+读响应)",
+    "summary": "5 个通道分别是 AW、W、B、AR、R，每个通道各自拥有独立的 VALID/READY 握手机制；分离设计让读写可以完全全双工并发，且地址可以超前数据多拍发出（Outstanding）。",
+    "points": [
+      "<b>AW（Write Address）</b>：Master -> Slave，发写首地址、Burst 长度/位宽/类型、ID 等。",
+      "<b>W（Write Data）</b>：Master -> Slave，发写数据、字节选通 <code>WSTRB</code> 和末拍标志 <code>WLAST</code>。",
+      "<b>B（Write Response）</b>：Slave -> Master，整笔写 Burst 全部收完后返回一次 <code>BRESP</code> 和 <code>BID</code>。",
+      "<b>AR（Read Address）</b>：Master -> Slave，发读首地址及控制信息。",
+      "<b>R（Read Data）</b>：Slave -> Master，每拍返回读数据、<code>RRESP</code>、<code>RID</code>，末拍拉高 <code>RLAST</code>。"
+    ],
+    "followup": "为什么写操作需要单独的 B 通道，而读操作不需要单独的读响应通道？（答：因为写操作数据流是从 Master 到 Slave，Slave 必须有一条反向通道回传成功/错误响应；而读操作数据本身就是从 Slave 返回 Master，直接把 <code>RRESP</code> 顺带捎在 R 通道每拍数据里即可！）"
+  },
+  {
+    "id": "BUS-09",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 的 VALID / READY 握手机制有哪些必须严格遵守的防死锁规则？",
+    "code": "",
+    "summary": "核心铁律三条：1）VALID 拉高后在握手（VALID && READY）完成前绝不能撤回，且 payload 必须稳定；2）发送端 VALID 绝不能等待接收端 READY 才拉高（防死锁）；3）接收端 READY 可以等 VALID，也可以提前拉高或自由拉低。",
+    "points": [
+      "<b>死锁场景</b>：如果 Master 写着“等 Slave 的 <code>READY=1</code> 我才拉高 <code>VALID</code>”，同时 Slave 写着“等 Master 的 <code>VALID=1</code> 我才拉高 <code>READY</code>”，双方就会永远互等、彻底死锁！",
+      "<b>单向依赖规则</b>：<b>Source 的 VALID 绝对不能组合或时序依赖于 Destination 的 READY</b>；反过来，Destination 的 READY <b>允许</b>依赖于 VALID（也可以不依赖，如空闲时常置 1）。",
+      "<b>稳定性规则</b>：一旦 <code>VALID=1</code> 且 <code>READY=0</code>，发送端必须保持 <code>VALID=1</code> 且该通道所有信号（地址/数据/ID 等）不变，直到时钟上升沿采到 <code>VALID && READY</code> 完成传输。"
+    ],
+    "followup": "如果 READY 拉高了但 VALID 还没拉高，READY 可以在下一拍自己拉低吗？（答：协议<b>允许</b>！只要还没发生握手，READY 可以随时拉低；只有 VALID 一旦拉高就不允许在握手前反悔拉低。）"
+  },
+  {
+    "id": "BUS-10",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 写传输中 AW、W、B 三个通道之间的先后依赖关系是什么？",
+    "code": "",
+    "summary": "AW 和 W 没有强制先后顺序（可同时到、AW 先到、甚至 W 先于 AW 到）；但写响应 BVALID 必须在 AW 握手和最后一拍 W（WVALID & WREADY & WLAST）都完成后才能拉高。",
+    "points": [
+      "<b>AW 与 W 独立</b>：Master 可以先发 <code>AW</code> 再发 <code>W</code>，也可以同一拍发，甚至 <code>WDATA</code> 比 <code>AWADDR</code> 提前到达（Slave 可靠缓冲暂存，或者用 <code>WREADY=0</code> 等 <code>AW</code> 到了再收）。",
+      "<b>B 通道强制依赖</b>：Slave 必须等 <b>AW 通道握手完成</b> <b>并且</b> <b>W 通道最后一拍（<code>WLAST=1</code>）握手完成</b> 之后，才能拉高 <code>BVALID</code> 返回写响应（AXI4 严格要求，防止提前回响应导致后续读到旧数据）。",
+      "<b>防死锁注意</b>：Master 发 <code>AWVALID</code> 或 <code>WVALID</code> 时，绝不能等待对方先拉高 <code>AWREADY</code> 或 <code>WREADY</code>。"
+    ],
+    "followup": "如果 Slave 的 AWREADY 必须等 WVALID 到来才拉高，而 Master 的 WVALID 必须等 AWREADY 拉高才发，会怎样？（答：死锁！所以 AXI 规范明确规定：Master 绝不能让 <code>WVALID</code> 依赖于 <code>AWREADY</code>，也不能让 <code>AWVALID</code> 依赖于 <code>WREADY</code>。）"
+  },
+  {
+    "id": "BUS-11",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 读传输中 AR 和 R 两个通道之间的先后依赖关系是什么？",
+    "code": "",
+    "summary": "Slave 必须等读地址通道握手（ARVALID && ARREADY）完成后，才能拉高 RVALID 返回对应的读数据；Master 发出 ARVALID 不能等待 ARREADY 或 RVALID。",
+    "points": [
+      "<b>严格因果关系</b>：没有收到读地址（<code>ARVALID && ARREADY</code>），Slave 根本不知道读哪里，因此协议要求 <code>RVALID</code> 必须在 <code>AR</code> 握手之后（至少下一拍，或在部分实现中同拍不可超前于 AR 握手）才能有效。",
+      "<b>R 通道多拍响应</b>：一笔读 Burst 会返回 <code>ARLEN + 1</code> 拍数据，每拍都有各自的 <code>RRESP</code>（不像写响应只回 1 个 BRESP），最后一拍拉高 <code>RLAST=1</code>。",
+      "<b>RREADY 规则</b>：Master 的 <code>RREADY</code> 可以等待 <code>RVALID</code> 拉高后再拉高，也可以空闲时提前拉高。"
+    ],
+    "followup": "如果一笔读 Burst 长度为 4 拍，Slave 可不可以在中间某两拍之间把 RVALID 拉低一拍（插气泡）？（答：完全可以！AXI 每个通道的每一拍都是独立握手的，Burst 中间允许 Master 拉低 RREADY 或 Slave 拉低 RVALID 暂停。）"
+  },
+  {
+    "id": "BUS-12",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 中 Burst 的三种类型（FIXED、INCR、WRAP）分别是什么含义？",
+    "code": "",
+    "summary": "FIXED 每拍访问同一个地址（适合 FIFO）；INCR 每拍地址按字节数递增（最常用，适合普通内存）；WRAP 递增到对齐边界后回绕到起始边界（专用于 Cache Line 填充）。",
+    "points": [
+      "<b>FIXED（2'b00）</b>：Burst 中每一拍地址完全相同，典型用于向某个固定地址的 <b>FIFO 端口</b>连续写入或读取数据。",
+      "<b>INCR（2'b01）</b>：每拍地址在上拍基础上加 <code>2^AxSIZE</code> 字节，最常用，用于连续地址的 RAM / DDR 读写。",
+      "<b>WRAP（2'b10，回绕突发）</b>：地址像 INCR 一样递增，但达到对齐上限边界（<code>总字节数 = 2^AxSIZE × (AxLEN+1)</code> 的整数倍）后，自动回绕到下限边界继续读完一整块。专为 <b>CPU Cache 缺失（Cache Miss）时优先取关键字（Critical Word First）</b>再补全整条 Cache Line 设计！"
+    ],
+    "followup": "WRAP 类型的 Burst 有哪两条特殊限制？（答：1）起始地址必须按每拍字节数（<code>2^AxSIZE</code>）对齐；2）Burst 长度（<code>AxLEN + 1</code>）只能是 <b>2、4、8 或 16</b> 这四种！）"
+  },
+  {
+    "id": "BUS-13",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 中 AxLEN、AxSIZE、AxBURST 分别表示什么？一次 Burst 总数据量怎么算？",
+    "code": "拍数 (Burst_Length) = AxLEN + 1\n每拍最大字节数 (Bytes_per_Beat) = 2 ^ AxSIZE\n单次 Burst 总字节数 = (AxLEN + 1) × (2 ^ AxSIZE)",
+    "summary": "AxLEN 表示突发拍数减 1（AXI4 INCR 最长 256 拍）；AxSIZE 表示每拍传输字节数的 log2 值；AxBURST 指定 FIXED/INCR/WRAP。",
+    "points": [
+      "<b>AxLEN</b>：AXI3 为 4 bit（最多 16 拍）；AXI4 扩到 8 bit（<code>INCR</code> 模式最多 <b>256 拍</b>，<code>FIXED/WRAP</code> 仍最多 16 拍）。值为 0 表示 1 拍。",
+      "<b>AxSIZE（3 bit）</b>：0->1B，1->2B，2->4B，3->8B，4->16B... 注意每拍字节数绝不能超过总线数据位宽（如 64-bit 总线最大 AxSIZE=3）。",
+      "<b>示例</b>：<code>AxLEN = 7</code>（8 拍）、<code>AxSIZE = 3'b010</code>（4 字节/拍）-> 本次 Burst 共传输 <code>8 × 4 = 32 字节</code>。"
+    ],
+    "followup": "如果总线位宽是 64 bit（8 字节），但 Master 发出 AxSIZE=2（4 字节/拍），这合法吗？叫什么传输？（答：完全合法！这叫<b>窄传输（Narrow Transfer）</b>，每拍只有一半的数据线有效，由 WSTRB 指示哪 4 个字节有效。）"
+  },
+  {
+    "id": "BUS-14",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 的 4KB 边界限制是什么？为什么协议规定单笔 Burst 不能跨 4KB 边界？",
+    "code": "",
+    "summary": "单笔 Burst 传输的所有访问地址必须落在同一个 4KB 对齐区间内（即高地址位 [ADDR_W-1:12] 全程不变），主要为了防止一笔 Burst 跨过两个不同 Slave 的地址空间，并简化 Slave 地址译码。",
+    "points": [
+      "<b>两个核心原因</b>：1）AXI 系统规定给任意 Slave 分配的<b>最小地址空间粒度是 4KB</b>，禁止跨 4KB 边界就能保证一笔 Burst 绝对只落在同一个 Slave 内，Interconnect 只需根据首地址做一次译码路由，无需中途拆分转发；2）极大简化 Slave 内部地址递增计算器，只需对低 12 bit 做加法，不用担心向第 12 位进位。",
+      "<b>DMA 验证必查项</b>：如果软件配置 DMA 从地址 <code>0x0FF0</code> 开始连续搬 64 字节（跨过了 <code>0x1000</code>），DMA 硬件必须自动把它拆分成两笔 AXI Burst（第一笔 16B 到 <code>0x0FFF</code>，第二笔 48B 从 <code>0x1000</code> 开始）！"
+    ],
+    "followup": "为什么 AXI4 的 INCR Burst 最长定为 256 拍，若总线宽 128-bit（16B/拍），256 拍正好是多少字节？（答：<code>256 × 16B = 4096B = 4KB</code>，恰好卡死在 4KB 边界内！）"
+  },
+  {
+    "id": "BUS-15",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "什么是 AXI 的 Outstanding、Out-of-Order（乱序）和 Interleaving（交织）？",
+    "code": "",
+    "summary": "Outstanding 是连续发多笔请求不等上一笔结束；Out-of-Order 是多笔不同 ID 的请求不按发出顺序完成响应；Interleaving 是多笔不同 ID 的数据拍穿插交错传输。",
+    "points": [
+      "<b>Outstanding（未决/超前传输）</b>：Master 不用等第 1 笔读数据返回（或写 BRESP 返回），就可以连续发出第 2、3、4 笔地址请求，把总线长延迟彻底隐藏在流水线里，大幅提升吞吐率。",
+      "<b>Out-of-Order（乱序完成）</b>：Master 先发 ID=1（访问慢速 DDR），再发 ID=2（访问快速 SRAM）；因为 ID 不同，允许 ID=2 的响应比 ID=1 <b>先完成返回</b>。",
+      "<b>Interleaving（数据交织）</b>：两笔不同 ID 的读突发（如 ID=1 的 4 拍和 ID=2 的 4 拍），在 R 通道上拍与拍穿插返回（如 1-2-1-1-2-2-1-2），靠每拍的 <code>RID</code> 区分归属。"
+    ],
+    "followup": "读数据支持交织，那 AXI4 里写数据还支持交织吗？（答：<b>AXI4 已经取消了写数据交织！</b>同时删除了 AXI3 中的 <code>WID</code> 信号，规定 W 通道的数据拍必须严格按照 AW 地址发出的先后顺序一笔一笔发完，大幅降低了互联复杂度。）"
+  },
+  {
+    "id": "BUS-16",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P0",
+    "title": "AXI 中 AxID 的保序规则是什么？（同 ID vs 不同 ID，读和写之间）",
+    "code": "",
+    "summary": "相同 ID 的同类事务必须严格保序（FIFO 顺序完成）；不同 ID 的事务可以乱序完成；读事务和写事务之间即使 ID 相同也没有硬性保序约束。",
+    "points": [
+      "<b>相同 ID，同方向（写-写 或 读-读）</b>：必须<b>严格按发起顺序</b>返回响应（B 通道按 AW 顺序回，R 通道按 AR 顺序回）。",
+      "<b>不同 ID</b>：无保序限制，可以乱序返回（且读数据可以按 beat 交织）。",
+      "<b>读与写之间（即使 ARID == AWID）</b>：协议不保证先后顺序！如果 Master 必须确保“写完某地址后才能读到新值”，必须等写事务的 <code>BRESP</code> 返回之后，再发起该地址的 <code>AR</code> 读请求。"
+    ],
+    "followup": "如果验证支持乱序的 AXI Slave，你的 Scoreboard 应该怎么设计？（答：不能用单个队列按先进先出比对！应该用<b>按 ID 索引的队列数组/关联数组</b>（如 <code>pkt_q[id][$]</code>）：同一个 ID 内部按 FIFO 严格保序比对，不同 ID 之间允许乱序弹出比对！）"
+  },
+  {
+    "id": "BUS-17",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P1",
+    "title": "AXI4 相比 AXI3 做了哪些最关键的改动？",
+    "code": "",
+    "summary": "核心五大变化：1）取消写数据交织并删除 WID；2）INCR Burst 最大长度从 16 扩到 256；3）新增 QoS/Region/User 信号；4）取消 Locked 传输只保留 Exclusive；5）BVALID 明确必须等 AW 和 WLAST 全完成。",
+    "points": [
+      "<b>删除 WID &amp; 禁止写交织</b>：降低 Interconnect 和 Slave 缓存硬件开销。",
+      "<b>Burst 长度扩展</b>：<code>AxLEN</code> 从 4 bit 扩到 8 bit，INCR 模式支持最长 256 拍，提升高带宽搬运效率。",
+      "<b>新增辅助信号</b>：<code>AxQOS</code>（4 bit 服务质量优先级）、<code>AxREGION</code>（4 bit 区域指示）、<code>xUSER</code>（用户自定义边带信号）。",
+      "<b>写响应依赖明确化</b>：AXI3 允许仅收到 WLAST 就回 BVALID（即使 AW 还没到），AXI4 修正为必须同时等 AW 和 WLAST 握手后才能发 BVALID。"
+    ],
+    "followup": "AXI 中怎么实现原子操作（如多核自旋锁）？（答：AXI4 使用 <b>Exclusive Access（独占访问，AxLOCK=1）</b>：先独占读拿 <code>EXOKAY</code> 并让监视器盯住该地址，随后独占写——若期间没人改过该地址则写入成功并回 <code>EXOKAY</code>，若被人改过则写入丢弃并回 <code>OKAY</code> 提示重试。）"
+  },
+  {
+    "id": "BUS-18",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P1",
+    "title": "AXI 中的 WSTRB、非对齐传输（Unaligned Transfer）和窄传输分别是什么？",
+    "code": "",
+    "summary": "WSTRB 每 1 bit 对应 1 个字节的写有效使能；非对齐传输指首地址不是每拍字节数的整数倍（仅首拍通过 WSTRB 掩掉低字节，后续拍自动对齐）；窄传输指 AxSIZE 小于总线物理位宽。",
+    "points": [
+      "<b>WSTRB</b>：位宽为 <code>DATA_WIDTH / 8</code>，<code>WSTRB[n]=1</code> 表示 <code>WDATA[8n+7 : 8n]</code> 有效。允许写 0 字节（全 0 WSTRB，称为稀疏写入 Sparse Write）。",
+      "<b>非对齐传输（Unaligned）</b>：例如 32-bit 总线（4B/拍），<code>AWADDR = 0x1</code>、<code>AWSIZE = 2</code>（4B）、<code>AWLEN = 1</code>（2 拍）：第 1 拍只写 <code>0x1~0x3</code>（<code>WSTRB = 4'b1110</code>），第 2 拍地址自动对齐到 <code>0x4</code> 写满 4B（<code>WSTRB = 4'b1111</code>）。",
+      "<b>窄传输（Narrow）</b>：例如 64-bit 总线上发 <code>AWSIZE = 1</code>（2B/拍），每拍只有对应的 2 个字节 lane 有效，且随地址递增在 8 个字节通道里轮流滑动（<code>0000_0011 -> 0000_1100 -> ...</code>）。"
+    ],
+    "followup": "读传输有 RSTRB 信号吗？（答：没有！读传输时 Slave 直接按对齐地址把整条数据总线返回，Master 自己根据首地址偏移和 ARSIZE 从对应字节 lane 截取出需要的有效字节。）"
+  },
+  {
+    "id": "BUS-19",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P1",
+    "title": "AXI 的响应信号 BRESP / RRESP 有哪 4 种编码？各自代表什么？",
+    "code": "2'b00: OKAY    2'b01: EXOKAY\n2'b10: SLVERR  2'b11: DECERR",
+    "summary": "OKAY 正常成功；EXOKAY 独占访问成功；SLVERR 从机内部错误；DECERR 互联译码错误（访问了不存在的空洞地址）。",
+    "points": [
+      "<b>OKAY（00）</b>：普通传输成功，或独占访问失败（写被丢弃）。",
+      "<b>EXOKAY（01）</b>：独占访问（Exclusive Access）成功。",
+      "<b>SLVERR（10，Slave Error）</b>：请求已成功路由到目标 Slave，但 Slave 拒绝或出错（如写只读寄存器、FIFO 溢出、不支持该访问位宽、权限不足）。",
+      "<b>DECERR（11，Decode Error）</b>：地址没有映射到任何 Slave，由总线 <b>Interconnect（默认从机）</b>自动拦截并返回该错误。"
+    ],
+    "followup": "一笔 4 拍的读 Burst，如果第 2 拍就返回了 SLVERR，Slave 可以提前中断不发第 3、4 拍了吗？（答：绝对不行！AXI 规定无论中途是否出错，Slave 都必须完整吐完 <code>ARLEN + 1</code> 拍数据并在最后一拍拉高 <code>RLAST</code>，否则总线状态会错乱卡死！）"
+  },
+  {
+    "id": "BUS-20",
+    "module": "BUS",
+    "moduleName": "APB / AXI 总线",
+    "priority": "P1",
+    "title": "AXI4-Lite 和 AXI4-Stream 相比完整 AXI4 分别简化了什么？各用于什么场景？",
+    "code": "",
+    "summary": "AXI4-Lite 砍掉了 Burst、ID 等复杂特性，只保留单拍传输，适合轻量化控制寄存器访问；AXI4-Stream 彻底砍掉了地址通道，只剩单向纯数据流握手，适合高速流式数据直连。",
+    "points": [
+      "<b>AXI4-Lite</b>：仍保留 5 个通道，但强制 <b>Burst 长度为 1（无 AxLEN/AxBURST/WLAST/RLAST）</b>、无 AxID（不支持乱序）、数据位宽固定 32 或 64 bit；常用于轻量级 IP 寄存器配置（类似升级版 APB）。",
+      "<b>AXI4-Stream</b>：<b>无地址概念</b>，核心只有单向 <code>TVALID / TREADY / TDATA / TLAST / TKEEP</code>，支持无限长连续流传输；极其适合视频图像流、网络报文流、FFT/DSP 流水级联和 DMA 数据面接口。"
+    ],
+    "followup": "AXI4-Stream 里 TKEEP 和 TSTRB 有什么区别？（答：<code>TKEEP=0</code> 表示该字节是无效的 Null 填充字节，下游可以丢弃；<code>TSTRB=0</code> 且 <code>TKEEP=1</code> 表示该字节是占位符 Position Byte，不带有效数据但代表流中的相对位置，不能丢弃。简单设计里常只用 TKEEP。）"
+  }
+]

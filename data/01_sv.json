@@ -1,0 +1,534 @@
+[
+  {
+    "id": "SV-01",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "logic、reg、wire、bit 四种数据类型有什么区别？",
+    "code": "",
+    "summary": "logic/reg/wire 是四态（0/1/X/Z），bit 是二态（0/1）；logic 是 SV 对 reg 的增强，既可用于过程块也可用于连续赋值，但不能多驱动。",
+    "points": [
+      "<b>四态 vs 二态</b>：<code>logic</code>/<code>reg</code>/<code>wire</code> 为四态（默认 <code>X</code>），<code>bit</code>/<code>int</code> 为二态（默认 <code>0</code>，仿真更快但会掩盖 X 态）。",
+      "<b>logic 优势与限制</b>：几乎可替代 <code>reg</code> 和单驱动的 <code>wire</code>，但不允许多个驱动源；双向端口（<code>inout</code>）或总线多驱动必须用 <code>wire</code>。",
+      "<b>验证习惯</b>：连接 DUT 的信号用 <code>logic</code>（保留 X 态检测），验证平台内部循环变量/激励数据用 <code>int</code>/<code>bit</code>。"
+    ],
+    "followup": "DUT 输出 X 态接到 Testbench 的 bit 变量上会发生什么？（答：X/Z 会被隐式转为 0，可能漏掉未初始化或复位异常的 Bug。）"
+  },
+  {
+    "id": "SV-02",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "SV 中常见的有符号和无符号类型有哪些？混用运算有什么坑？",
+    "code": "",
+    "summary": "byte/shortint/int/longint/integer 默认有符号，bit/logic/reg 默认无符号；有符号与无符号混用时，表达式会统一按无符号计算。",
+    "points": [
+      "<b>常见默认符号性</b>：<code>int</code>（32位二态）、<code>integer</code>（32位四态）、<code>byte</code>（8位二态）默认 <b>signed</b>；<code>bit</code>/<code>logic</code>/<code>reg</code> 默认 <b>unsigned</b>。",
+      "<b>混用陷阱</b>：只要表达式中有一个操作数是无符号的，整个表达式按无符号运算，负数（如 <code>-1</code>）会变成极大正数导致比较结果反转。",
+      "<b>规避方法</b>：声明时显式写 <code>int unsigned</code>，或用 <code>$signed()</code> / <code>$unsigned()</code> 统一转换后再比较。"
+    ],
+    "followup": "byte 类型在随机化或做包长变量时容易出什么问题？（答：byte 范围是 -128~127，不加 unsigned 会随机出负数！）"
+  },
+  {
+    "id": "SV-03",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "合并数组（Packed Array）和非合并数组（Unpacked Array）有什么区别？",
+    "code": "bit [3:0][7:0] packed_arr;   // 合并数组\nbit [7:0]      unpacked_arr [4]; // 非合并数组",
+    "summary": "合并数组维度写在变量名左边，在内存中连续按位存储，可整体赋值/运算；非合并数组维度写在右边，元素按字独立存储，不能直接整体做算术运算。",
+    "points": [
+      "<b>内存布局</b>：合并数组是连续的比特流，可直接当作一个大整数进行切片、整体赋值、位运算或比较；非合并数组每个元素通常占用 32bit 对齐空间，内存不保证按 bit 连续。",
+      "<b>元素类型限制</b>：合并数组只能由单比特类型（<code>bit</code>/<code>logic</code>/<code>reg</code>）或其它合并类型构成；非合并数组可存放任意类型（包括类句柄、字符串等）。",
+      "<b>赋值与转换</b>：两者之间不能直接整体互赋，需用流操作符 <code>{>>{}}</code> 或循环逐元素转换。"
+    ],
+    "followup": "如何用流操作符把一个 byte 数组打包成一个 32bit 数据？（答：<code>data32 = {>>{byte_arr}};</code>，<code>>></code> 表示从左到右按大端流式打包。）"
+  },
+  {
+    "id": "SV-04",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "定宽数组、动态数组、队列、关联数组的区别及各自在验证中的典型用途？",
+    "code": "",
+    "summary": "定宽编译期定长；动态数组运行期 new[] 分配连续内存；队列支持两端高效增删；关联数组类似哈希表，适合稀疏大容量索引。",
+    "points": [
+      "<b>定宽数组</b>：编译时确定大小（<code>int a[4]</code>），适合固定通道数或固定寄存器组。",
+      "<b>动态数组</b>：运行时 <code>new[N]</code> 分配（<code>int d[]</code>），适合长度可变但分配后很少中途插入删除的数据块（如一帧 payload）。",
+      "<b>队列（Queue）</b>：声明为 <code>int q[$]</code>，支持 <code>push_back</code>/<code>pop_front</code>/<code>insert</code>/<code>delete</code>，验证中用于 <b>Scoreboard 缓存期望数据包</b>。",
+      "<b>关联数组</b>：声明为 <code>int mem[bit[31:0]]</code>，只为实际写入的 key 分配内存，验证中用于 <b>大容量稀疏 Memory 模型</b> 或按 ID 追踪乱序事务。"
+    ],
+    "followup": "关联数组遍历时用什么方法？（答：用 <code>first()</code>/<code>next()</code> 或直接 <code>foreach(mem[key])</code>，查找是否存在用 <code>exists(key)</code>。）"
+  },
+  {
+    "id": "SV-05",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "队列（Queue）和动态数组（Dynamic Array）在操作上有哪些关键区别？",
+    "code": "",
+    "summary": "动态数组扩容需要重新 new[N](old) 并拷贝整块内存，不支持直接增删单元素；队列无需 new，天然支持头尾 O(1) 增删及任意位置插入删除。",
+    "points": [
+      "<b>初始化与扩容</b>：动态数组必须先 <code>arr = new[n]</code>，扩容需 <code>arr = new[n+1](arr)</code>；队列声明即为空队列，直接 <code>push_back</code> 即可。",
+      "<b>增删效率</b>：队列内部类似链表+数组混合实现，两端 <code>push_front/pop_front/push_back/pop_back</code> 极快，适合做 FIFO/栈。",
+      "<b>常见写法坑</b>：队列赋值不要写 <code>new[]</code>，拼接用 <code>q = {q, item}</code> 或直接调方法，清空用 <code>q.delete()</code> 或 <code>q = {}</code>。"
+    ],
+    "followup": "如何用队列的定位方法在 Scoreboard 中找出匹配某个 ID 的包？（答：用 <code>q.find_first_index(x) with (x.id == target_id)</code> 找到索引再 <code>delete(idx)</code>。）"
+  },
+  {
+    "id": "SV-06",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "typedef、enum、struct 在验证中怎么配合使用？enum 有什么注意事项？",
+    "code": "",
+    "summary": "typedef 定义自定义类型提高复用性；enum 用于状态/命令可读性（调试波形直接显示名字）；struct 用于打包复合数据字段。",
+    "points": [
+      "<b>enum 默认类型</b>：默认基类型是 32 位 <code>int</code>（二态，默认初始值为 0），若做 RTL 状态机建议显式指定基类型如 <code>typedef enum logic [1:0] {IDLE, RUN} state_e;</code>。",
+      "<b>enum 类型安全</b>：不能直接把普通整型隐式赋给枚举变量，必须用 <code>$cast(e_var, int_val)</code> 做合法性检查转换。",
+      "<b>struct packed vs unpacked</b>：<code>struct packed</code> 所有成员必须是合并类型，可整体当作位向量参与总线传输和覆盖率采样。"
+    ],
+    "followup": "枚举类型如何遍历所有枚举值？（答：用内建方法 <code>e = e.first();</code> 配合 <code>do ... e = e.next(); while (e != e.first());</code>。）"
+  },
+  {
+    "id": "SV-07",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "SV 中 task 和 function 的区别是什么？SV 相比 Verilog 放宽了哪些限制？",
+    "code": "",
+    "summary": "核心区别仍是：task 可以消耗仿真时间（#/@/wait），function 不能消耗时间；function 可以有返回值，task 没有返回值。",
+    "points": [
+      "<b>时间消耗</b>：<code>task</code> 可调用 <code>task</code> 和 <code>function</code>；<code>function</code> 不能包含阻塞延时，通常不能调用 <code>task</code>（但 SV 允许在 function 中用 <code>fork...join_none</code> 启动不阻塞的 task）。",
+      "<b>SV 新增特性</b>：<code>function</code> 可以声明为 <code>void</code>（无返回值），也可以带 <code>output/inout/ref</code> 参数；<code>task</code> 也可提前用 <code>return</code> 返回。",
+      "<b>实战原则</b>：纯计算、建组件、连端口用 <code>function</code>（如 UVM 的 <code>build_phase</code>）；驱动信号、等时钟、收发包用 <code>task</code>（如 <code>run_phase</code>）。"
+    ],
+    "followup": "在 function 里调用 fork...join_none 启动一个消耗时间的 task，会报错吗？（答：不会，因为 join_none 立即返回，function 本身不消耗时间。）"
+  },
+  {
+    "id": "SV-08",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "static 和 automatic 存储期有什么区别？for 循环里用 fork...join_none 会出什么坑？",
+    "code": "for (int i = 0; i < 4; i++) begin\n  fork\n    automatic int idx = i;\n    drive_ch(idx);\n  join_none\nend",
+    "summary": "static 变量所有调用共享同一份内存，automatic 每次进入作用域分配独立副本；for 循环配合 fork...join_none 若不拷贝循环变量，所有线程看到的都是循环结束后的最终值。",
+    "points": [
+      "<b>默认存储期</b>：<code>module</code>/<code>program</code> 中的任务函数默认 <code>static</code>；<code>class</code> 中的方法默认 <code>automatic</code>。",
+      "<b>经典大坑</b>：<code>fork...join_none</code> 不会立刻执行内部语句，而是等父线程阻塞/退出时子线程才开始运行；此时 <code>for</code> 循环已跑完，若直接用 <code>i</code>，4 个线程打印的全是 <code>4</code>。",
+      "<b>正确写法</b>：在 <code>fork</code> 内部最前面声明 <code>automatic int idx = i;</code>，把每次迭代的值立即锁定到独立副本中。"
+    ],
+    "followup": "如果在 class 的方法里写上面的 for + fork...join_none，还需要加 automatic int idx = i 吗？（答：依然需要！因为 class 方法是 automatic，但同一个 for 循环里的 i 是所有子线程共享的同一个局部变量。）"
+  },
+  {
+    "id": "SV-09",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "任务/函数参数传递中 input、output、inout 和 ref（const ref）有什么区别？",
+    "code": "",
+    "summary": "input/output/inout 都是值拷贝（进入/退出时复制），ref 是引用传递（传指针，零拷贝且实时可见变化），const ref 则只读防误改。",
+    "points": [
+      "<b>值传递开销</b>：传递大数组或大结构体时，<code>input</code> 会完整拷贝一份，性能差；用 <code>ref</code> 只传地址，效率高。",
+      "<b>实时性差异</b>：在耗时 <code>task</code> 中，<code>input</code> 只在调用瞬间采样一次，而 <code>ref</code> 参数在 task 执行期间若外部变化，内部能实时感知。",
+      "<b>使用限制</b>：带 <code>ref</code> 参数的 task/function 必须是 <code>automatic</code> 的；为了防止函数内部不小心改坏外部大数组，常写成 <code>const ref</code>。"
+    ],
+    "followup": "把一个类对象的句柄作为 input 传进函数，函数里修改对象成员变量，外部会跟着变吗？（答：会！因为值拷贝的是“句柄/地址”，内外指向堆上的同一个对象；但如果在函数里给句柄重新 new，外部句柄不会变。）"
+  },
+  {
+    "id": "SV-10",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "面向对象编程（OOP）的三大特性在 SystemVerilog 中是如何体现的？",
+    "code": "",
+    "summary": "封装（class + local/protected）、继承（extends + super）、多态（父类句柄指向子类对象 + virtual 虚方法）。",
+    "points": [
+      "<b>封装</b>：把数据成员和操作方法打包在 <code>class</code> 内，通过 <code>local</code>（仅本类可见）和 <code>protected</code>（本类及子类可见）隐藏内部实现细节。",
+      "<b>继承</b>：通过 <code>class Child extends Parent</code> 复用并扩展父类属性与方法，用 <code>super.xxx()</code> 调用父类实现。",
+      "<b>多态</b>：用<b>父类句柄指向子类对象</b>，调用 <code>virtual</code> 方法时，在运行时动态绑定到子类重写的方法（这是 UVM Factory Override 能生效的根本基石）。"
+    ],
+    "followup": "SV 支持多继承吗？（答：不支持类的多继承，但 IEEE 1800-2012 引入了 <code>interface class</code> + <code>implements</code> 来实现类似 Java 接口的多重实现。）"
+  },
+  {
+    "id": "SV-11",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "SV 中 virtual 方法（虚函数）的作用是什么？不加 virtual 会怎样？",
+    "code": "",
+    "summary": "加 virtual 实现动态绑定（按对象实际类型调用方法）；不加 virtual 是静态绑定（按句柄声明类型调用方法），多态失效。",
+    "points": [
+      "<b>动态绑定</b>：当父类句柄 <code>Base b = new Derived();</code> 调用 <code>b.print()</code> 时，若 <code>print()</code> 声明了 <code>virtual</code>，会执行 <code>Derived</code> 类的 <code>print()</code>。",
+      "<b>静态绑定（不加 virtual）</b>：编译器只看句柄 <code>b</code> 的类型是 <code>Base</code>，直接调用 <code>Base::print()</code>，即使指向的是子类对象。",
+      "<b>传递性</b>：只要基类方法加了 <code>virtual</code>，所有派生类重写该方法时自动具备虚特性（但工程上建议子类也显式写上 <code>virtual</code> 提高可读性）。"
+    ],
+    "followup": "构造函数 new() 可以声明为 virtual 吗？（答：不可以。构造函数执行时对象尚未完全构造，无法进行虚表动态分派；UVM 靠 Factory 的 create() 间接实现“虚构造”。）"
+  },
+  {
+    "id": "SV-12",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "句柄赋值、浅拷贝和深拷贝有什么区别？如何实现深拷贝？",
+    "code": "tr2 = tr1;       // 句柄赋值\ntr2 = new tr1;   // 浅拷贝\ntr2.copy(tr1);   // 深拷贝",
+    "summary": "句柄赋值共享同一对象；浅拷贝复制本层成员但子对象仍共享同一句柄；深拷贝递归新建所有子对象，彻底隔离内存。",
+    "points": [
+      "<b>句柄赋值（tr2 = tr1）</b>：不创建新对象，两个句柄指向同一块内存，改 <code>tr2</code> 等于改 <code>tr1</code>。",
+      "<b>浅拷贝（tr2 = new tr1）</b>：新建一个顶层对象并拷贝基础变量（int/bit等），但如果类里包含另一个类对象的句柄，只拷贝句柄地址，不新建子对象。",
+      "<b>深拷贝</b>：自定义 <code>copy()</code> / <code>clone()</code> 方法，对所有成员逐一赋值，遇到子对象句柄时递归调用子对象的深拷贝。"
+    ],
+    "followup": "Monitor 采到一个 transaction 发给 Scoreboard，为什么要 clone 一份再发？（答：防止 Monitor 复用同一个句柄并在下一拍改写数据，污染已经放进 Scoreboard 队列里的旧包。）"
+  },
+  {
+    "id": "SV-13",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "this、super 和 $cast 分别有什么作用？$cast 什么时候会失败？",
+    "code": "",
+    "summary": "this 指向当前对象解决同名冲突；super 访问父类成员/方法；$cast 用于父类句柄向子类句柄的安全向下转型（downcast）。",
+    "points": [
+      "<b>this</b>：当形参与类成员变量同名时（如 <code>this.addr = addr;</code>），明确指代当前对象成员。",
+      "<b>super</b>：子类重写父类方法或构造时，通过 <code>super.new()</code>、<code>super.display()</code> 复用父类逻辑（注意 <code>super.new()</code> 必须是子类 <code>new()</code> 的第一条语句）。",
+      "<b>$cast 向下转型</b>：子类赋给父类可直接赋（向上转型）；父类句柄赋给子类句柄必须用 <code>$cast(child_h, parent_h)</code>。只有当 <code>parent_h</code> 实际指向的就是该子类（或其派生类）对象时才成功，否则返回 0（函数形式）或运行时报错（任务形式）。"
+    ],
+    "followup": "$cast 做任务调用和做函数调用有什么区别？（答：任务调用 <code>$cast(c, p);</code> 失败直接报仿真错误；函数调用 <code>if(!$cast(c, p)) ...</code> 失败返回 0，可由用户自定义报错处理。）"
+  },
+  {
+    "id": "SV-14",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "类中的 static 成员变量和 static 方法有什么特点？",
+    "code": "",
+    "summary": "static 成员属于整个类而非某个实例，所有对象共享同一份且不需 new 即可通过 类名:: 访问；static 方法只能访问 static 变量。",
+    "points": [
+      "<b>共享计数</b>：常用于统计该类一共创建了多少个实例（如 <code>static int count = 0;</code> 在 <code>new()</code> 中自增），或实现单例模式（如 <code>uvm_root::get()</code>）。",
+      "<b>无需实例化</b>：通过作用域操作符 <code>MyClass::static_var</code> 或 <code>MyClass::static_func()</code> 直接访问。",
+      "<b>限制</b>：<code>static</code> 方法里没有 <code>this</code> 指针，不能访问普通非静态成员变量，也不能声明为 <code>virtual</code>。"
+    ],
+    "followup": "为什么 UVM 的 uvm_config_db::set/get 可以直接用双冒号调用而不需要先 new？（答：因为 set 和 get 都是参数化类 uvm_config_db 里的 static 方法。）"
+  },
+  {
+    "id": "SV-15",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "什么是抽象类（virtual class）和纯虚方法（pure virtual）？有什么应用场景？",
+    "code": "",
+    "summary": "virtual class 不能直接实例化（new），只能被继承；pure virtual 方法只定义接口原型不写实现，强制子类必须实现。",
+    "points": [
+      "<b>统一规范/契约</b>：在搭建通用验证组件（如基类 Driver/Monitor/Packet）时，定义统一的调用接口，把具体协议实现留给各项目的子类。",
+      "<b>纯虚方法限制</b>：<code>pure virtual</code> 只能出现在 <code>virtual class</code> 中；若非抽象子类没有实现父类全部纯虚方法，编译直接报错。",
+      "<b>典型案例</b>：UVM 中的 <code>uvm_component</code>、<code>uvm_object</code>、<code>uvm_reg_adapter</code> 都是 <code>virtual class</code>。"
+    ],
+    "followup": "virtual class 里可以包含带具体实现的普通方法吗？（答：可以，抽象类里可以既有纯虚方法，也有已经实现好的公共方法。）"
+  },
+  {
+    "id": "SV-16",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "参数化类（Parameterized Class）有什么用？使用中有什么容易踩的坑？",
+    "code": "class my_fifo #(type T = int, int DEPTH = 16);\n  T mem[$:DEPTH-1];\nendclass",
+    "summary": "类似 C++ 模板，把数据类型或位宽参数化以提高代码复用率；最大坑是不同参数特化出来的类被视为完全不同的类型，互不兼容。",
+    "points": [
+      "<b>复用性</b>：一套 <code>uvm_driver #(REQ, RSP)</code> 或 <code>uvm_tlm_analysis_fifo #(T)</code> 代码即可适配任意 transaction 类型。",
+      "<b>类型不兼容</b>：<code>my_fifo #(int)</code> 和 <code>my_fifo #(bit[31:0])</code> 是两个独立类型，句柄不能互赋，各自的 <code>static</code> 成员也是独立的。",
+      "<b>typedef 习惯</b>：工程上常用 <code>typedef my_fifo #(my_pkt) pkt_fifo_t;</code> 起别名，避免到处重复写冗长参数。"
+    ],
+    "followup": "UVM 中注册参数化类用的是什么宏？（答：<code>uvm_component_param_utils</code> / <code>uvm_object_param_utils</code>，且不能通过字符串名 override，必须按类型 override。）"
+  },
+  {
+    "id": "SV-17",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "fork...join、fork...join_any、fork...join_none 三种并发结构有什么区别？",
+    "code": "",
+    "summary": "三者都会并行启动内部所有子线程，区别在于父线程何时继续往下执行：join 等全部结束，join_any 等任意一个结束，join_none 立即继续不等待。",
+    "points": [
+      "<b>fork...join</b>：阻塞父线程，直到内部<b>所有</b>子线程都执行完毕才继续。",
+      "<b>fork...join_any</b>：阻塞父线程，只要有<b>任意一个</b>子线程结束就继续往下走，其余子线程仍在后台运行（常用于做“正常结束 vs 超时监控”竞争）。",
+      "<b>fork...join_none</b>：<b>不阻塞</b>父线程，父线程立即往下执行；子线程等父线程遇到阻塞语句或结束时才开始调度。"
+    ],
+    "followup": "用 fork...join_any 写超时检测时，正常完成后如何关掉还在后台跑的超时定时器？（答：紧跟在 join_any 后配合 <code>disable fork;</code>，且外面最好再套一层 <code>fork...join</code> 隔离作用域！）"
+  },
+  {
+    "id": "SV-18",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "wait fork 和 disable fork 的作用是什么？使用 disable fork 怎么避免误杀其他线程？",
+    "code": "fork begin // 隔离层\n  fork\n    task_work();\n    #1000ns $error(\"Timeout\");\n  join_any\n  disable fork;\nend join",
+    "summary": "wait fork 等待当前线程派生的所有活跃子线程结束；disable fork 杀死当前线程派生的所有活跃子线程，必须套一层保护 fork 防止误杀更早启动的兄弟线程。",
+    "points": [
+      "<b>误杀原因</b>：<code>disable fork</code> 杀掉的是<b>当前父进程名下所有的活跃子线程</b>，而不仅仅是最靠近的那个 <code>fork...join_any</code> 里的线程。",
+      "<b>标准防误杀套路</b>：把 <code>fork...join_any</code> 和 <code>disable fork</code> 整体包在一个 <code>fork begin ... end join</code> 里，这样 <code>disable fork</code> 只作用于该隔离块内的子线程。",
+      "<b>更精准控制</b>：也可以给特定线程命名 <code>fork : blk_name ... join_none</code> 然后 <code>disable blk_name;</code>，或用 <code>process</code> 类句柄精准 <code>kill()</code>。"
+    ],
+    "followup": "如果 disable 了一个带名块（named block），但该块被同一个 task 的多个实例并行调用，会发生什么？（答：<code>disable blk_name</code> 会把所有实例里的该命名块全部杀掉，因此多线程复用时应优先用隔离 <code>disable fork</code> 或 <code>process::kill()</code>。）"
+  },
+  {
+    "id": "SV-19",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "进程间通信的 event、semaphore、mailbox 有什么区别？各自适用什么场景？",
+    "code": "",
+    "summary": "event 用于纯同步通知（无数据）；semaphore 是信号量用于互斥锁/共享资源数量管控；mailbox 是线程安全的消息队列用于传数据。",
+    "points": [
+      "<b>event（事件）</b>：单向信号触发（<code>-> e</code>）与等待（<code>wait(e.triggered)</code>），适合“复位完成通知发包”等纯时序同步。",
+      "<b>semaphore（旗语）</b>：类似带钥匙数量的锁，<code>get(n)</code> 拿钥匙、<code>put(n)</code> 还钥匙，适合多个线程抢占同一条总线或同一个寄存器接口时的互斥访问。",
+      "<b>mailbox（信箱）</b>：本质是带阻塞机制的 FIFO，支持 <code>put()</code>/<code>get()</code>，适合组件之间（如 Generator 到 Driver、Monitor 到 Scoreboard）传递 transaction。"
+    ],
+    "followup": "mailbox 建议声明成参数化的（mailbox #(my_pkt)）还是非参数化的？（答：强烈建议参数化！非参数化 mailbox 可以塞入任意类型，编译不报错，运行时取出类型不对才会崩。）"
+  },
+  {
+    "id": "SV-20",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "event 等待时，@(e) 和 wait(e.triggered) 有什么区别？为什么更推荐后者？",
+    "code": "",
+    "summary": "@(e) 是边沿敏感，若同一时刻先触发后等待会错过事件导致死锁；wait(e.triggered) 是电平敏感，在触发的整个时间片内都为真，避免零时刻竞争。",
+    "points": [
+      "<b>@(e) 的隐患</b>：如果线程 A 和线程 B 在同一仿真时刻运行，A 先执行了 <code>-> e</code>，B 后执行到 <code>@(e)</code>，B 会错过这次触发并永久卡死。",
+      "<b>wait(e.triggered) 优势</b>：<code>e.triggered</code> 属性在事件触发的整个仿真时间步（time step）内都保持为 1，无论 A 和 B 谁先被调度，B 都能捕捉到。",
+      "<b>循环等待注意</b>：在 <code>forever</code> 循环里用 <code>wait(e.triggered)</code> 必须在后面加延时或等下一拍（如 <code>#1step</code> 或 <code>@(posedge clk)</code>），否则同一时刻会死循环多次触发。"
+    ],
+    "followup": "还听说过 ->> 非阻塞触发事件吗？（答：<code>->> e</code> 在 NBA 区域触发事件，常用于避免和 Active 区域的 <code>@(e)</code> 产生零时刻竞争。）"
+  },
+  {
+    "id": "SV-21",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "mailbox 的有界与无界有什么区别？put/try_put、get/peek 有什么区别？",
+    "code": "",
+    "summary": "new(0) 或 new() 是无界信箱不会满；new(N) 是有界信箱满时 put 会阻塞。带 try_ 的是非阻塞方法，peek 只读不取出。",
+    "points": [
+      "<b>阻塞 vs 非阻塞</b>：<code>put()</code> 满时阻塞、<code>get()</code> 空时阻塞（均为 task）；<code>try_put()</code>/<code>try_get()</code> 是 function，立即返回成功(1)或失败(0)，不耗时间。",
+      "<b>get vs peek</b>：<code>get()</code> 取出并从信箱删除该元素；<code>peek()</code> 只拷贝查看队头元素，不删除。",
+      "<b>常见场景</b>：Generator 和 Driver 之间若希望“发一个驱动一个”保持步调一致，常用 <code>new(1)</code> 有界 mailbox 配合握手。"
+    ],
+    "followup": "UVM 里为什么很少直接手写 SV 原生的 mailbox？（答：UVM 用 TLM 的 <code>uvm_tlm_fifo</code> / <code>uvm_tlm_analysis_fifo</code> 对 mailbox 做了标准封装，更方便跨组件解耦连接。）"
+  },
+  {
+    "id": "SV-22",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "rand 和 randc 有什么区别？使用 randc 时需要注意哪些坑？",
+    "code": "",
+    "summary": "rand 是普通随机（允许连续重复）；randc 是周期随机（把所有合法值不重复遍历完一轮后才开始下一轮）。",
+    "points": [
+      "<b>典型用途</b>：测试所有寄存器地址或所有指令操作码全覆盖时，用 <code>randc</code> 可快速遍历不重复。",
+      "<b>位宽限制</b>：<code>randc</code> 求解器需要维护历史表，位宽不能太大（通常建议不超过 8~16 bit，否则内存和求解速度极差）。",
+      "<b>循环被打断的坑</b>：如果中途修改了约束条件、或者重新 <code>new</code> 了对象（不是复用同一个对象反复调用 <code>randomize()</code>），<code>randc</code> 的历史记录会清空重置，失去不重复特性。"
+    ],
+    "followup": "同一个约束里同时存在 rand 和 randc 变量，求解器先解谁？（答：求解器优先求解 <code>randc</code> 变量，因此不能用 <code>solve rand_var before randc_var</code>。）"
+  },
+  {
+    "id": "SV-23",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "pre_randomize()、randomize()、post_randomize() 的执行顺序和常见用法？",
+    "code": "",
+    "summary": "调用 obj.randomize() 时会自动按 pre_randomize -> 约束求解 -> post_randomize 的顺序执行（都是内置回调，不能被声明为 virtual 但自动具备虚特性）。",
+    "points": [
+      "<b>pre_randomize()</b>：在求解前执行，常用于根据配置动态开关约束（<code>constraint_mode</code>）、开关变量随机化（<code>rand_mode</code>）或准备辅助非随机变量。",
+      "<b>post_randomize()</b>：在求解成功后执行，常用于计算派生字段——如根据随机出来的 payload 计算 <b>CRC 校验和 / 奇偶校验位</b>、打印日志或记录历史值。",
+      "<b>失败行为</b>：如果 <code>randomize()</code> 约束冲突求解失败，返回 0，原有变量值保持不变，且 <b>不会调用</b> <code>post_randomize()</code>。"
+    ],
+    "followup": "CRC 校验值为什么通常放在 post_randomize() 里算，而不是写在 constraint 块里？（答：CRC 涉及大量异或移位运算，放进约束求解器会导致求解极慢甚至失败，而在 post_randomize 里直接算既快又准确。）"
+  },
+  {
+    "id": "SV-24",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "约束中 solve...before、soft 约束、dist（:= 和 :/）分别起什么作用？",
+    "code": "constraint c_demo {\n  solve mode before data;\n  soft len inside {[1:16]};\n  kind dist {0 := 10, [1:3] :/ 30};\n}",
+    "summary": "solve...before 改变概率分布而不改变解空间；soft 声明低优先级默认约束可被覆盖而不冲突；dist 控制权重，:= 是每个值各占权重，:/ 是区间平分权重。",
+    "points": [
+      "<b>solve a before b</b>：先随机定 <code>a</code> 再定 <code>b</code>。比如 <code>(a==0) -> (b==0)</code>，默认情况下 <code>a==0</code> 的概率极小（因为 <code>a==1</code> 对应大量 <code>b</code> 的解），加上 <code>solve a before b</code> 后 <code>a==0</code> 和 <code>a==1</code> 各占 50%。",
+      "<b>soft 约束</b>：给类写默认合理范围，当测试用例用内嵌 <code>with</code> 或子类写硬约束时，自动压制 <code>soft</code> 约束，不会报求解冲突。",
+      "<b>dist 区分</b>：<code>[1:3] := 30</code> 表示 1、2、3 <b>各自</b>权重 30（总 90）；<code>[1:3] :/ 30</code> 表示 1、2、3 <b>平分</b> 30（各占 10）。"
+    ],
+    "followup": "a -> b（蕴含约束）是双向约束吗？（答：是的！虽然叫蕴含，但求解器同时求解所有约束，如果不加 solve a before b，b 的取值也会反过来影响 a 的概率分布。）"
+  },
+  {
+    "id": "SV-25",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "内嵌约束 randomize() with {} 遇到变量名冲突怎么处理？",
+    "code": "int addr = 32'h1000;\npkt.randomize() with { addr == local::addr; };",
+    "summary": "with 块内优先查找被随机化对象的成员变量；要引用外部局部/当前类变量，必须加上 local:: 前缀。",
+    "points": [
+      "<b>作用域陷阱</b>：如果外部局部变量也叫 <code>addr</code>，直接写 <code>with { addr == addr; }</code> 会被解析为 <code>pkt.addr == pkt.addr</code>（永真），导致约束完全失效！",
+      "<b>解决方法</b>：使用 <code>local::addr</code> 显式指代外部调用者作用域中的变量；或者养成良好命名习惯，外部临时变量加前缀（如 <code>target_addr</code>）。",
+      "<b>常见于 UVM</b>：在 <code>uvm_do_with(req, { req.addr == local::addr; })</code> 中极其常见。"
+    ],
+    "followup": "如果内嵌约束和类内部原有硬约束冲突了怎么办？（答：要么把类内部约束改成 <code>soft</code>，要么在 randomize 前调用 <code>pkt.c_orig.constraint_mode(0)</code> 关闭原约束。）"
+  },
+  {
+    "id": "SV-26",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "如何动态控制某个随机变量或约束的开关？随机化失败怎么调试？",
+    "code": "",
+    "summary": "用 var.rand_mode(0/1) 控制变量是否随机，用 c_name.constraint_mode(0/1) 开关约束块；失败时检查返回值并用仿真器约束调试选项定位冲突。",
+    "points": [
+      "<b>rand_mode(0)</b>：关闭某变量的随机性，使其变成普通状态变量（保持当前值参与其他约束）；对整个对象调用 <code>obj.rand_mode(0)</code> 可关闭所有随机变量。",
+      "<b>constraint_mode(0)</b>：动态关闭某个命名约束块（比如异常注入测试时关闭“校验合法”约束）。",
+      "<b>排查约束冲突</b>：永远检查 <code>assert(obj.randomize())</code> 或 <code>if(!obj.randomize()) `uvm_fatal(...)</code>；VCS 可加 <code>+ntb_solver_debug=trace</code> 自动打印互相冲突的约束行号。"
+    ],
+    "followup": "用 assert(obj.randomize()) 在工程里有什么隐患？（答：如果仿真时为了提速用选项关闭了 assertion（如 -assert disable），整个 randomize() 语句都会被跳过不执行！所以验证里必须用 <code>if (!obj.randomize()) `uvm_error(...)</code>。）"
+  },
+  {
+    "id": "SV-27",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "interface 的作用是什么？modport 和 virtual interface 分别用来干什么？",
+    "code": "",
+    "summary": "interface 把一束相关信号封装成整体简化连线；modport 指定不同视角下的信号方向；virtual interface 是指向物理 interface 的句柄，让动态的 class 能访问静态的硬件信号。",
+    "points": [
+      "<b>interface</b>：避免在 RTL 和 Testbench 之间写几十上百个零散端口，且内部可内置 <code>clocking block</code>、SVA 断言和辅助任务。",
+      "<b>modport</b>：同一组信号对 Master/Slave/Monitor 方向不同，用 <code>modport</code> 明确 <code>input</code>/<code>output</code> 防止误驱动。",
+      "<b>virtual interface</b>：<code>interface</code> 是静态的（类似 module），<code>class</code>（如 Driver/Monitor）是动态的，不能在 class 里直接例化 interface，必须声明 <code>virtual my_if vif</code> 并通过 <code>config_db</code> 传句柄进去。"
+    ],
+    "followup": "在 interface 里定义信号，应该用 logic 还是 wire？（答：单向信号优先用 <code>logic</code>，可在过程块和 assign 中驱动；只有三态双向信号才用 <code>wire</code>。）"
+  },
+  {
+    "id": "SV-28",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "clocking block（时钟块）的作用是什么？默认 skew（input #1step, output #0）含义是什么？",
+    "code": "clocking drv_cb @(posedge clk);\n  default input #1step output #1ns;\n  output valid, data;\n  input  ready;\nendclocking",
+    "summary": "clocking block 通过明确规定采样和驱动的时钟偏移（skew），彻底消除 Testbench 和 RTL 在同一时钟沿上的竞争冒险。",
+    "points": [
+      "<b>input #1step</b>：默认输入采样偏移，表示在时钟有效沿之前的 <b>Preponed 区域</b>采样（即紧贴时钟沿到来前最稳定的值，类似真实触发器的建立时间采样，不会采到刚被 RTL 更新的新值）。",
+      "<b>output #0 / #1ns</b>：输出驱动默认在 <b>Re-NBA 区域</b>（或延时 1ns 后）驱动，保证在 RTL 采样之后信号才翻转，避免 Testbench 和 DUT 互相抢跑。",
+      "<b>驱动规范</b>：在 clocking block 中驱动信号必须使用非阻塞赋值 <code><=</code>，等待时钟用 <code>@(vif.drv_cb)</code>。"
+    ],
+    "followup": "如果 Monitor 采样信号不用 clocking block，直接 @(posedge clk) 采样 DUT 输出，会采到更新前还是更新后的值？（答：通常采到更新前的值，因为 DUT 的非阻塞赋值在 NBA 区域生效，而 Active 区域的 @(posedge clk) 在它之前；但若 DUT 有组合逻辑或零延时连接则极易产生竞争，因此用 clocking block 的 #1step 最安全。）"
+  },
+  {
+    "id": "SV-29",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "SV 仿真调度区域（Event Region）的执行顺序是怎样的？",
+    "code": "",
+    "summary": "同一仿真时刻内核心顺序为：Preponed -> Active -> Inactive -> NBA -> Observed -> Reactive -> Re-Inactive -> Re-NBA -> Postponed。",
+    "points": [
+      "<b>Preponed</b>：只读采样（如 clocking block 的 <code>#1step</code> 采样和 SVA 采样）。",
+      "<b>Active</b>：执行 module 里的阻塞赋值（<code>=</code>）、连续赋值（<code>assign</code>）、计算非阻塞赋值（<code><=</code>）的右值。",
+      "<b>Inactive</b>：执行 <code>#0</code> 延时语句（强烈不推荐写 <code>#0</code>）。",
+      "<b>NBA（Non-Blocking Assign）</b>：更新非阻塞赋值 <code><=</code> 的左值（若触发事件会回跳到 Active）。",
+      "<b>Observed</b>：评估并发断言（SVA）。",
+      "<b>Reactive / Re-NBA</b>：执行 <code>program</code> 块里的代码及 clocking block 输出驱动。",
+      "<b>Postponed</b>：只读区域，执行 <code>$strobe</code>、<code>$monitor</code>（打印当前时刻所有变化安定后的最终值）。"
+    ],
+    "followup": "$display 和 $strobe 的区别是什么？（答：<code>$display</code> 在 Active 区域立刻打印，看不到同拍 NBA 赋的新值；<code>$strobe</code> 在 Postponed 区域打印，能看到该时间步最终稳定值。）"
+  },
+  {
+    "id": "SV-30",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "program 块的作用是什么？为什么现在 UVM 验证平台很少用 program 而用 module？",
+    "code": "",
+    "summary": "program 设计初衷是把 Testbench 代码放到 Reactive 区域执行以隔离 RTL（Active）避免竞争，但 UVM 通过 clocking block 就能防竞争，且 program 存在诸多限制。",
+    "points": [
+      "<b>program 特点</b>：内部只有 <code>initial</code> 不能写 <code>always</code>；代码运行在 Reactive 区域；当所有 <code>program</code> 的 <code>initial</code> 块结束时，隐式调用 <code>$finish</code> 结束仿真。",
+      "<b>UVM 弃用原因</b>：1）无法在 program 内例化 module/interface；2）UVM 本身用 <b>Objection 机制</b>精准控制仿真结束，不需要 program 隐式结束；3）跨 Active/Reactive 区域调度容易在多时钟或复杂 TB 中引入意想不到的顺序问题。",
+      "<b>现代实践</b>：顶层 <code>tb_top</code> 直接用 <code>module</code>，通过 <code>clocking block</code> 解决时序竞争。"
+    ],
+    "followup": "如果 tb_top 是 module，怎么保证仿真在测试跑完后自动退出？（答：靠 UVM 的 <code>run_test()</code> + Objection 机制，当所有 <code>raise_objection</code> 都被 <code>drop_objection</code> 后 UVM 自动调用 <code>$finish</code>。）"
+  },
+  {
+    "id": "SV-31",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "代码覆盖率有哪些类型？它和功能覆盖率有什么本质区别？",
+    "code": "",
+    "summary": "代码覆盖率由工具自动统计 RTL 代码执行情况（行/分支/条件/翻转/状态机）；功能覆盖率由验证工程师根据 Spec 手写，衡量设计需求是否测全。",
+    "points": [
+      "<b>代码覆盖率（Code Coverage，5 大类）</b>：Line/Statement（行）、Branch（分支 if/case）、Condition（组合逻辑真值表条件）、Toggle（信号 0->1 / 1->0 翻转）、FSM（状态机状态与状态跳转）。",
+      "<b>功能覆盖率（Functional Coverage）</b>：通过 SV 的 <code>covergroup</code> 或 SVA <code>cover property</code> 手动编写，与 <b>Verification Plan（验证计划）</b>强绑定。",
+      "<b>本质区别</b>：代码覆盖率只能证明“写出来的代码跑到了”，但查不出<b>漏实现的功能</b>；功能覆盖率衡量“Spec 要求的功能场景都测到了没有”。"
+    ],
+    "followup": "除了代码覆盖率和功能覆盖率，还有什么覆盖率指标？（答：断言覆盖率 Assertion Coverage，统计 SVA 断言被触发/覆盖的次数。）"
+  },
+  {
+    "id": "SV-32",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "“代码覆盖率高但功能覆盖率低”和“功能覆盖率高但代码覆盖率低”分别说明什么？",
+    "code": "",
+    "summary": "前者说明激励不够丰富、没覆盖完边界/组合场景；后者说明功能覆盖率模型写漏了，或者 RTL 里存在冗余死代码。",
+    "points": [
+      "<b>代码高、功能低</b>：RTL 的分支基本都走到了，但 Spec 要求的特定边界值、多条件交叉组合（cross）或特殊序列还没触发到 → 需要补充约束或定向用例（Directed Test）。",
+      "<b>功能高、代码低</b>：1）<b>功能覆盖率写得太粗糙/漏了测试点</b>（连 RTL 里实际存在的逻辑分支都没测到）；2）RTL 存在不可达的冗余代码/防御性分支（经设计确认后可加 Waiver/Exclusion 豁免）。",
+      "<b>签核标准</b>：两者必须同时收敛达标（结合 Waiver 评审），缺一不可。"
+    ],
+    "followup": "遇到某个代码覆盖率死活打不到的分支，怎么处理？（答：先分析是激励约束太死导致没打到，还是 RTL 本身存在不可达逻辑/Bug；确认不可达且与设计对齐后，才写 exclude/waiver 文件并注明理由。）"
+  },
+  {
+    "id": "SV-33",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P0",
+    "title": "covergroup 中的 coverpoint、bins、ignore_bins、illegal_bins、cross 怎么用？",
+    "code": "",
+    "summary": "coverpoint 监控单个变量/表达式，bins 划分取值仓，cross 做多点交叉覆盖，ignore_bins 排除不关心的仓，illegal_bins 命中即报错。",
+    "points": [
+      "<b>bins</b>：可划分显式仓 <code>bins low = {[0:15]};</code>、数组仓 <code>bins b[] = {[0:3]};</code>、跳转仓 <code>bins trans = (0 => 1 => 2);</code>、默认仓 <code>default</code>（default 不计入覆盖率计算）。",
+      "<b>ignore_bins</b>：把合法但不关心/协议不支持的组合剔除出分母，防止拉低覆盖率（如跨组合中的无效场景）。",
+      "<b>illegal_bins</b>：定义绝对不该出现的非法值，一旦采到不仅不计分母，还会立刻触发仿真报错。",
+      "<b>触发采样方式</b>：既可在声明时绑定时钟/事件 <code>covergroup cg @(posedge clk);</code>，也可以显式调用 <code>cg.sample();</code>（UVM 订阅者里最常用）。"
+    ],
+    "followup": "covergroup 里 option.per_instance = 1 和 type_option 的区别是什么？（答：默认多个 covergroup 实例合并统计（type 级）；设置 <code>option.per_instance = 1</code> 后，会分别统计每个实例（如每个通道）独立的覆盖率。）"
+  },
+  {
+    "id": "SV-34",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "SVA 中立即断言和并发断言的区别是什么？|-> 和 |=> 有什么区别？",
+    "code": "property p_req_ack;\n  @(posedge clk) disable iff (!rst_n)\n  req |=> ##[0:2] ack;\nendproperty",
+    "summary": "立即断言是非时序的（类似过程块里的 if 判断）；并发断言基于时钟周期跨拍检查时序关系。|-> 是同拍蕴含，|=> 是下一拍蕴含。",
+    "points": [
+      "<b>立即断言（Immediate）</b>：<code>assert(expr) else $error(...);</code> 写在过程块里，执行到该行时立刻判断当前值。",
+      "<b>并发断言（Concurrent）</b>：<code>assert property (...)</code> 基于时钟在 Preponed 区域采样，在 Observed 区域评估，独立于过程块持续监控时序协议（如握手、超时）。",
+      "<b>交叠蕴含（|->）</b>：先行算子（左）成立的<b>同一拍</b>，开始检查后续算子（右）。",
+      "<b>非交叠蕴含（|=>）</b>：先行算子成立的<b>下一拍</b>，开始检查后续算子（等价于 <code>|-> ##1</code>）。"
+    ],
+    "followup": "并发断言为什么要写 disable iff (!rst_n)？（答：复位期间信号可能处于不定态或不满足正常协议时序，加上 disable iff 可屏蔽复位期间的误报。）"
+  },
+  {
+    "id": "SV-35",
+    "module": "SV",
+    "moduleName": "SystemVerilog",
+    "priority": "P1",
+    "title": "SV 中 package + import 和 `include 有什么区别？为什么推荐用 package？",
+    "code": "",
+    "summary": "`include 是预编译期文本原样粘贴，容易导致重复定义和类型不匹配；package 提供独立命名空间，只编译一次，多个模块/组件 import 共享同一套类型定义。",
+    "points": [
+      "<b>`include 的问题</b>：如果两个不同的 module/package 各自 <code>`include \"my_pkt.sv\"</code>，编译器会认为这是两份不同的类，导致句柄无法传递和转换。",
+      "<b>package 优势</b>：把同一个 agent/env 的所有类用 <code>`include</code> 汇总进一个 <code>package my_pkg; ... endpackage</code>，外部统一用 <code>import my_pkg::*;</code> 引入，保证类型全局唯一且避免命名空间污染。",
+      "<b>搜索顺序</b>：<code>import pkg::*;</code> 是按需导入（通配符导入），只有实际用到某个标识符时才会从 pkg 中拉入，避免把未用到的符号全塞进当前作用域。"
+    ],
+    "followup": "如果在 package 里用 `include 包含多个文件，文件的先后顺序重要吗？（答：非常重要！被依赖的基类、transaction、sequencer 必须写在前面，或者提前写 <code>typedef class xxx;</code> 做前向声明。）"
+  }
+]
